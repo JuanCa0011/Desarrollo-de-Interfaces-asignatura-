@@ -1,0 +1,122 @@
+@let pkg = package();
+@let info = detail();
+
+<ion-header class="ion-no-border">
+  <ion-toolbar class="drawer-toolbar">
+    <div class="drawer-head">
+      <div>
+        <span class="eyebrow">Ficha técnica de envío</span>
+        <h2 id="drawer-title" class="drawer-title">{{ pkg.trackingCode }}</h2>
+      </div>
+      <ion-button fill="clear" class="close-btn" aria-label="Cerrar ficha técnica" (click)="closed.emit()">
+        <ion-icon slot="icon-only" name="close" aria-hidden="true"></ion-icon>
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="drawer-content">
+  <div class="drawer-body" role="region" aria-label="Detalles del envío" tabindex="0">
+    <div class="badges">
+      <ion-badge class="pill" [class]="'badge-' + statusKey()">
+        <span class="dot" aria-hidden="true"></span>{{ statusLabel() }}
+      </ion-badge>
+      <ion-badge class="pill" [class]="'priority-' + priorityKey()">
+        <span class="dot" aria-hidden="true"></span>{{ priorityLabel() }}
+      </ion-badge>
+    </div>
+
+    @if (info) {
+      <section class="panel" aria-labelledby="route-title">
+        <h3 id="route-title" class="section-title">Corredor logístico</h3>
+        <div class="route">
+          <div class="route-line" aria-hidden="true">
+            <span class="node node-origin"></span>
+            <span class="link"></span>
+            <span class="node node-dest"></span>
+          </div>
+          <dl class="route-stops">
+            <div>
+              <dt>Origen</dt>
+              <dd>{{ info.origin }}</dd>
+            </div>
+            <div>
+              <dt>Destino / Hub</dt>
+              <dd>{{ info.destination }}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    }
+
+    <dl class="spec-grid">
+      <div class="spec">
+        <dt>Peso verificado</dt>
+        <dd class="mono">{{ pkg.weightKg | number: '1.1-1' }} kg</dd>
+      </div>
+      <div class="spec">
+        <dt>Hora registro</dt>
+        <dd class="mono">{{ pkg.timestamp | date: 'HH:mm' }} CET</dd>
+      </div>
+      @if (info) {
+        <div class="spec">
+          <dt>Dimensiones</dt>
+          <dd class="mono">{{ info.dimensions }}</dd>
+        </div>
+        <div class="spec">
+          <dt>Unidad asignada</dt>
+          <dd>{{ info.carrier }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (info) {
+      <section class="panel" aria-labelledby="content-title">
+        <h3 id="content-title" class="section-title">Contenido declarado</h3>
+        <p class="content-text">{{ info.content }}</p>
+        <div class="notes">
+          <p class="notes-label">Observaciones del inspector</p>
+          <p class="notes-text">{{ info.notes }}</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="timeline-title">
+        <h3 id="timeline-title" class="section-title">Trazabilidad y escaneos</h3>
+        <ol class="timeline">
+          @for (step of info.timeline; track step.time) {
+            <li class="step" [class.done]="step.done" [class.current]="step.current">
+              <span class="step-dot" aria-hidden="true"></span>
+              <p class="step-time">{{ step.time }}</p>
+              <p class="step-event">{{ step.event }}</p>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  </div>
+</ion-content>
+
+<ion-footer class="ion-no-border drawer-footer">
+  <div class="footer-actions">
+    <ion-button
+      expand="block"
+      class="foot-btn approve"
+      [class.is-active]="isInspected()"
+      [attr.aria-pressed]="isInspected()"
+      (click)="toggleStatus('INSPECTED')"
+    >
+      <ion-icon slot="start" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+      {{ isInspected() ? 'Inspeccionado' : 'Aprobar' }}
+    </ion-button>
+    <ion-button
+      expand="block"
+      class="foot-btn reject"
+      [class.is-active]="isRejected()"
+      [attr.aria-pressed]="isRejected()"
+      (click)="toggleStatus('REJECTED')"
+    >
+      <ion-icon slot="start" name="close-circle-outline" aria-hidden="true"></ion-icon>
+      {{ isRejected() ? 'Rechazado' : 'Rechazar' }}
+    </ion-button>
+  </div>
+</ion-footer>

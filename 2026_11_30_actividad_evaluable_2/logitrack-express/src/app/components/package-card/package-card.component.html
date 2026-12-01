@@ -1,0 +1,88 @@
+@let pkg = package();
+<article class="card" [class]="'status-' + statusKey()" (click)="requestDetail()">
+  <span class="status-bar" aria-hidden="true"></span>
+
+  <div class="card-top">
+    <div class="code-row">
+      <h2 class="code-heading">
+        <button
+          type="button"
+          class="code-btn"
+          [attr.aria-label]="'Ver ficha técnica de ' + pkg.trackingCode"
+          (click)="$event.stopPropagation(); requestDetail()"
+        >
+          {{ pkg.trackingCode }}
+        </button>
+      </h2>
+
+      <ion-button
+        fill="clear"
+        size="small"
+        class="copy-btn"
+        [class.is-copied]="copied()"
+        [attr.aria-label]="'Copiar código ' + pkg.trackingCode"
+        (click)="copyCode($event)"
+      >
+        <ion-icon slot="start" [name]="copied() ? 'checkmark' : 'copy-outline'" aria-hidden="true"></ion-icon>
+        {{ copied() ? 'Copiado' : 'Copiar' }}
+      </ion-button>
+    </div>
+
+    <p class="route">
+      <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+      <span>{{ pkg.destinationHub }}</span>
+    </p>
+
+    <p class="meta">
+      <span class="meta-item">
+        <ion-icon name="scale-outline" aria-hidden="true"></ion-icon>
+        {{ pkg.weightKg | number: '1.1-1' }} kg
+      </span>
+      <span class="sep" aria-hidden="true">•</span>
+      <span class="meta-item">
+        <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+        <time [attr.datetime]="pkg.timestamp.toISOString()">{{ pkg.timestamp | date: 'HH:mm' }}</time>
+      </span>
+    </p>
+  </div>
+
+  <div class="card-bottom">
+    <div class="badges">
+      <ion-badge class="pill" [class]="'priority-' + priorityKey()">
+        <span class="dot" aria-hidden="true"></span>
+        {{ priorityLabel() }}
+      </ion-badge>
+      <ion-badge class="pill" [class]="'badge-' + statusKey()">
+        <span class="dot" aria-hidden="true"></span>
+        {{ statusLabel() }}
+      </ion-badge>
+    </div>
+
+    <div class="actions">
+      <ion-button
+        class="act approve"
+        [class.is-active]="isInspected()"
+        [class.is-dim]="isRejected()"
+        [attr.aria-pressed]="isInspected()"
+        [attr.aria-label]="
+          isInspected() ? 'Revertir ' + pkg.trackingCode + ' a En tránsito' : 'Aprobar inspección de ' + pkg.trackingCode
+        "
+        (click)="toggleStatus('INSPECTED', $event)"
+      >
+        <ion-icon slot="icon-only" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+      </ion-button>
+      <ion-button
+        class="act reject"
+        [class.is-active]="isRejected()"
+        [class.is-dim]="isInspected()"
+        [attr.aria-pressed]="isRejected()"
+        [attr.aria-label]="
+          isRejected() ? 'Revertir ' + pkg.trackingCode + ' a En tránsito' : 'Rechazar paquete ' + pkg.trackingCode
+        "
+        (click)="toggleStatus('REJECTED', $event)"
+      >
+        <ion-icon slot="icon-only" name="close-circle-outline" aria-hidden="true"></ion-icon>
+      </ion-button>
+    </div>
+  </div>
+</article>

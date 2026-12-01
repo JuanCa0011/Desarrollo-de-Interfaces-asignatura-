@@ -1,0 +1,47 @@
+[
+ {
+  "ctx": "pixel7",
+  "type": "debug",
+  "text": "[vite] connecting..."
+ },
+ {
+  "ctx": "pixel7",
+  "type": "log",
+  "text": "Angular is running in development mode."
+ },
+ {
+  "ctx": "pixel7",
+  "type": "debug",
+  "text": "[vite] connected."
+ },
+ {
+  "ctx": "iphone14",
+  "type": "debug",
+  "text": "[vite] connecting..."
+ },
+ {
+  "ctx": "iphone14",
+  "type": "log",
+  "text": "Angular is running in development mode."
+ },
+ {
+  "ctx": "iphone14",
+  "type": "debug",
+  "text": "[vite] connected."
+ },
+ {
+  "ctx": "desktop",
+  "type": "debug",
+  "text": "[vite] connecting..."
+ },
+ {
+  "ctx": "desktop",
+  "type": "log",
+  "text": "Angular is running in development mode."
+ },
+ {
+  "ctx": "desktop",
+  "type": "debug",
+  "text": "[vite] connected."
+ }
+]

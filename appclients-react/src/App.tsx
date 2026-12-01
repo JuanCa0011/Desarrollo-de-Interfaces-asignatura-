@@ -46,7 +46,7 @@ const App: React.FC = () => (
     <IonReactRouter>
       {/* IonRouterOutlet = <Routes> con la pila de navegación de Ionic */}
       <IonRouterOutlet>
-        <Route path="/" element={<Navigate to="/clients" replace />} />
+        <Route path="/" element={<Navigate to="/clients" replace />} />   
         <Route path="/clients" element={<ClientsPage />} />
         <Route path="/new-client" element={<NewClientPage />} /> 
         <Route path="/edit-client/:id" element={<EditClientPage />} />

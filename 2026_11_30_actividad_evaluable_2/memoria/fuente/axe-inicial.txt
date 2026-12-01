@@ -1,0 +1,129 @@
+﻿
+=== home ===
+[
+ {
+  "id": "landmark-main-is-top-level",
+  "impact": "moderate",
+  "tags": "",
+  "help": "Main landmark should not be contained in another landmark",
+  "nodes": [
+   "main :: Fix any of the following:   The main landmark is contained in another landmark."
+  ]
+ },
+ {
+  "id": "landmark-no-duplicate-main",
+  "impact": "moderate",
+  "tags": "",
+  "help": "Document should not have more than one main landmark",
+  "nodes": [
+   "ion-content :: Fix any of the following:   Document has more than one main landmark"
+  ]
+ },
+ {
+  "id": "landmark-unique",
+  "impact": "moderate",
+  "tags": "",
+  "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+  "nodes": [
+   "ion-content :: Fix any of the following:   The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+  ]
+ },
+ {
+  "id": "meta-viewport",
+  "impact": "moderate",
+  "tags": "wcag2aa,wcag144",
+  "help": "Zooming and scaling must not be disabled",
+  "nodes": [
+   "meta[name=\"viewport\"] :: Fix any of the following:   maximum-scale=1.0 on <meta> tag disables zooming on mobile devices"
+  ]
+ }
+]
+
+=== drawer ===
+[
+ {
+  "id": "aria-dialog-name",
+  "impact": "serious",
+  "tags": "",
+  "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+  "nodes": [
+   "#ion-overlay-1,.modal-wrapper :: Fix any of the following:   aria-label attribute does not exist or is empty   aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty   Element has no title attribute"
+  ]
+ },
+ {
+  "id": "meta-viewport",
+  "impact": "moderate",
+  "tags": "wcag2aa,wcag144",
+  "help": "Zooming and scaling must not be disabled",
+  "nodes": [
+   "meta[name=\"viewport\"] :: Fix any of the following:   maximum-scale=1.0 on <meta> tag disables zooming on mobile devices"
+  ]
+ },
+ {
+  "id": "region",
+  "impact": "moderate",
+  "tags": "",
+  "help": "All page content should be contained by landmarks",
+  "nodes": [
+   "#ion-overlay-1 :: Fix any of the following:   Some page content is not contained by landmarks"
+  ]
+ },
+ {
+  "id": "scrollable-region-focusable",
+  "impact": "serious",
+  "tags": "wcag2a,wcag211,wcag213",
+  "help": "Scrollable region must have keyboard access",
+  "nodes": [
+   ".drawer-content,.inner-scroll.scroll-y[part=\"scroll\"] :: Fix any of the following:   Element should have focusable content   Element should be focusable"
+  ]
+ }
+]
+
+=== empty ===
+[
+ {
+  "id": "aria-required-children",
+  "impact": "critical",
+  "tags": "wcag2a,wcag131",
+  "help": "Certain ARIA roles must contain particular children",
+  "nodes": [
+   "ion-list :: Fix any of the following:   Element has children which are not allowed: [role=status]"
+  ]
+ },
+ {
+  "id": "landmark-main-is-top-level",
+  "impact": "moderate",
+  "tags": "",
+  "help": "Main landmark should not be contained in another landmark",
+  "nodes": [
+   "main :: Fix any of the following:   The main landmark is contained in another landmark."
+  ]
+ },
+ {
+  "id": "landmark-no-duplicate-main",
+  "impact": "moderate",
+  "tags": "",
+  "help": "Document should not have more than one main landmark",
+  "nodes": [
+   "ion-content :: Fix any of the following:   Document has more than one main landmark"
+  ]
+ },
+ {
+  "id": "landmark-unique",
+  "impact": "moderate",
+  "tags": "",
+  "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+  "nodes": [
+   "ion-content :: Fix any of the following:   The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+  ]
+ },
+ {
+  "id": "meta-viewport",
+  "impact": "moderate",
+  "tags": "wcag2aa,wcag144",
+  "help": "Zooming and scaling must not be disabled",
+  "nodes": [
+   "meta[name=\"viewport\"] :: Fix any of the following:   maximum-scale=1.0 on <meta> tag disables zooming on mobile devices"
+  ]
+ }
+]

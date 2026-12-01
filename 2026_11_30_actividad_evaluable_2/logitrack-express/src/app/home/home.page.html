@@ -1,0 +1,216 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="top-bar">
+    <div slot="start" class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+      </svg>
+      <span class="logo-status"></span>
+    </div>
+
+    <ion-title class="brand">
+      <div class="brand-row">
+        <h1>LogiTrack <span class="brand-accent">Express</span></h1>
+        <span class="hub-chip">Hub Península</span>
+      </div>
+      <p class="brand-sub">Terminal de Control e Inspección Aduanera</p>
+    </ion-title>
+
+    <div slot="end" class="toolbar-end">
+      <div class="sync">
+        <span class="sync-dot" aria-hidden="true"></span>
+        <span>Sincronizado</span>
+      </div>
+
+      <ion-select
+        class="priority-select"
+        label="Prioridad:"
+        labelPlacement="start"
+        interface="popover"
+        [interfaceOptions]="{ cssClass: 'priority-popover' }"
+        [value]="priorityFilter()"
+        (ionChange)="onPriorityChange($event.detail.value)"
+      >
+        <ion-icon slot="start" name="funnel-outline" aria-hidden="true"></ion-icon>
+        <ion-select-option value="ALL">Todas</ion-select-option>
+        <ion-select-option value="CRITICAL">Crítica</ion-select-option>
+        <ion-select-option value="STANDARD">Estándar</ion-select-option>
+        <ion-select-option value="LOW">Baja</ion-select-option>
+      </ion-select>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="home-content">
+  <div class="container">
+    <!-- KPIs -->
+    <section class="kpis" aria-label="Resumen operativo">
+      <div class="kpi kpi-pending">
+        <div class="kpi-head">
+          <span class="kpi-label">Pendientes de inspección</span>
+          <span class="kpi-icon"><ion-icon name="time-outline" aria-hidden="true"></ion-icon></span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ counts().IN_TRANSIT }}</span>
+          <span class="kpi-chip"><span class="pulse-dot" aria-hidden="true"></span>En tránsito</span>
+        </div>
+      </div>
+
+      <div class="kpi kpi-view">
+        <div class="kpi-head">
+          <span class="kpi-label">Paquetes en vista</span>
+          <span class="kpi-icon"><ion-icon name="cube-outline" aria-hidden="true"></ion-icon></span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ filteredPackages().length }}</span>
+          <span class="kpi-note">de <strong>{{ total() }}</strong> paquetes</span>
+        </div>
+      </div>
+
+      <div class="kpi kpi-inspected">
+        <div class="kpi-head">
+          <span class="kpi-label">Inspeccionados</span>
+          <span class="kpi-icon"><ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon></span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ counts().INSPECTED }}</span>
+          <span class="kpi-note">Aprobados OK</span>
+        </div>
+      </div>
+
+      <div class="kpi kpi-rejected">
+        <div class="kpi-head">
+          <span class="kpi-label">Rechazados</span>
+          <span class="kpi-icon"><ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon></span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ counts().REJECTED }}</span>
+          <span class="kpi-note">Incidencia / Retenido</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Búsqueda y filtros rápidos -->
+    <section class="filters" aria-label="Búsqueda y filtros">
+      <div class="search-wrap">
+        <ion-searchbar
+          class="lt-search"
+          placeholder="Buscar código LTK o destino…"
+          aria-label="Buscar paquete por código de seguimiento o destino"
+          showClearButton="focus"
+          [debounce]="250"
+          [value]="searchTerm()"
+          (ionInput)="onSearch($event.detail.value)"
+        ></ion-searchbar>
+        @if (!searchTerm()) {
+          <kbd class="kbd-hint" aria-hidden="true">/</kbd>
+        }
+      </div>
+
+      <div class="pills" role="group" aria-label="Filtrar por estado">
+        @for (pill of statusPills; track pill.value) {
+          <button
+            type="button"
+            class="pill"
+            [class]="'pill-' + pill.value.toLowerCase()"
+            [class.active]="statusFilter() === pill.value"
+            [attr.aria-pressed]="statusFilter() === pill.value"
+            (click)="onStatusFilter(pill.value)"
+          >
+            @if (pill.value !== 'ALL') {
+              <span class="pill-dot" aria-hidden="true"></span>
+            }
+            {{ pill.label }}
+            <span class="pill-count">{{ countFor(pill.value) }}</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Sub-barra de resultados -->
+    <div class="subbar">
+      <p class="subbar-info" aria-live="polite">
+        Pendientes de inspección:
+        <span class="pending-badge">{{ counts().IN_TRANSIT }}</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="showing">
+          Mostrando {{ filteredPackages().length }} {{ filteredPackages().length === 1 ? 'paquete' : 'paquetes' }}
+        </span>
+      </p>
+      <p class="subbar-hint">
+        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+        Pulsa una tarjeta para ver su trazabilidad completa
+      </p>
+    </div>
+
+    <!-- Lista de paquetes -->
+    <ion-list class="package-grid" lines="none" aria-label="Paquetes en cinta transportadora">
+      @for (pkg of filteredPackages(); track pkg.id; let i = $index) {
+        <ion-item-sliding #sliding class="card-slide" [style.animation-delay.ms]="i < 7 ? i * 55 : 350">
+          <ion-item class="card-item">
+            <app-package-card
+              [package]="pkg"
+              (statusChange)="onStatusChange($event)"
+              (detailRequest)="openDetail($event)"
+            ></app-package-card>
+          </ion-item>
+
+          <ion-item-options side="end">
+            <ion-item-option
+              class="opt-approve"
+              (click)="onStatusChange({ id: pkg.id, newStatus: pkg.status === 'INSPECTED' ? 'IN_TRANSIT' : 'INSPECTED' }, sliding)"
+            >
+              <ion-icon slot="top" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+              {{ pkg.status === 'INSPECTED' ? 'Revertir' : 'Aprobar' }}
+            </ion-item-option>
+            <ion-item-option
+              class="opt-reject"
+              (click)="onStatusChange({ id: pkg.id, newStatus: pkg.status === 'REJECTED' ? 'IN_TRANSIT' : 'REJECTED' }, sliding)"
+            >
+              <ion-icon slot="top" name="close-circle-outline" aria-hidden="true"></ion-icon>
+              {{ pkg.status === 'REJECTED' ? 'Revertir' : 'Rechazar' }}
+            </ion-item-option>
+          </ion-item-options>
+        </ion-item-sliding>
+      } @empty {
+        <div class="empty-state" role="listitem">
+          <div class="empty-inner" role="status">
+          <div class="empty-icon"><ion-icon name="search-outline" aria-hidden="true"></ion-icon></div>
+          <h2 class="empty-title">No se encontraron paquetes</h2>
+          @if (searchTerm()) {
+            <p class="empty-text">No hay envíos que coincidan con «{{ searchTerm() }}» y los filtros actuales.</p>
+          } @else {
+            <p class="empty-text">No hay envíos que coincidan con los filtros seleccionados.</p>
+          }
+          @if (hasActiveFilters()) {
+            <ion-button class="reset-btn" (click)="resetFilters()">Restablecer todos los filtros</ion-button>
+          }
+          </div>
+        </div>
+      }
+    </ion-list>
+  </div>
+
+  <!-- Panel lateral: ficha técnica -->
+  <ion-modal
+    class="drawer-modal"
+    [isOpen]="drawerOpen()"
+    [enterAnimation]="drawerEnter"
+    [leaveAnimation]="drawerLeave"
+    [attr.aria-label]="selectedPackage() ? 'Ficha técnica de ' + selectedPackage()!.trackingCode : 'Ficha técnica'"
+    (didDismiss)="onDrawerDismissed()"
+  >
+    <ng-template>
+      @if (selectedPackage(); as sel) {
+        <app-package-detail
+          class="ion-page"
+          [package]="sel"
+          [detail]="selectedDetail()"
+          (statusChange)="onStatusChange($event)"
+          (closed)="closeDetail()"
+        ></app-package-detail>
+      }
+    </ng-template>
+  </ion-modal>
+</ion-content>

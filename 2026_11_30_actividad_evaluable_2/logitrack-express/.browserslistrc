@@ -1,0 +1,6 @@
+# Navegadores soportados (alineados con el soporte oficial de Angular 22)
+Chrome >=119
+Firefox >=119
+Edge >=119
+Safari >=17
+iOS >=17

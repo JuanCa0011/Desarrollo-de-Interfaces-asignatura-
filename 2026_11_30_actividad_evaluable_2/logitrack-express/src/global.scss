@@ -1,0 +1,184 @@
+/*
+ * App Global CSS
+ * ----------------------------------------------------------------------------
+ * Put style rules here that you want to apply globally. These styles are for
+ * the entire app and not just one component. Additionally, this file can be
+ * used as an entry point to import other CSS/Sass files to be included in the
+ * output CSS.
+ * For more information on global stylesheets, visit the documentation:
+ * https://ionicframework.com/docs/layout/global-stylesheets
+ */
+
+/* Core CSS required for Ionic components to work properly */
+@import "@ionic/angular/css/core.css";
+
+/* Basic CSS for apps built with Ionic */
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/display.css";
+
+/* Optional CSS utils that can be commented out */
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
+
+/**
+ * Ionic Dark Mode
+ * -----------------------------------------------------
+ * For more info, please see:
+ * https://ionicframework.com/docs/theming/dark-mode
+ */
+
+/* @import "@ionic/angular/css/palettes/dark.always.css"; */
+/* @import "@ionic/angular/css/palettes/dark.class.css"; */
+/* Tema oscuro forzado: entornos industriales de baja luminosidad */
+@import '@ionic/angular/css/palettes/dark.always.css';
+
+/* ==========================================================================
+ * Tema LogiTrack Express (sobrescribe la paleta oscura de Ionic)
+ * ========================================================================== */
+:root,
+:root.md,
+:root.ios {
+  --ion-font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --ion-background-color: #090b10;
+  --ion-background-color-rgb: 9, 11, 16;
+  --ion-text-color: #f1f5f9;
+  --ion-text-color-rgb: 241, 245, 249;
+  --ion-toolbar-background: #090b10;
+  --ion-item-background: transparent;
+
+  --ion-color-primary: #4f46e5;
+  --ion-color-primary-rgb: 79, 70, 229;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #4338ca;
+  --ion-color-primary-tint: #6366f1;
+
+  --ion-color-success: #10b981;
+  --ion-color-success-rgb: 16, 185, 129;
+  --ion-color-success-contrast: #090b10;
+  --ion-color-success-contrast-rgb: 9, 11, 16;
+  --ion-color-success-shade: #0ea371;
+  --ion-color-success-tint: #34d399;
+
+  --ion-color-danger: #e11d48;
+  --ion-color-danger-rgb: 225, 29, 72;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #be123c;
+  --ion-color-danger-tint: #f43f5e;
+}
+
+body {
+  background-color: #090b10;
+  color: #f1f5f9;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.3);
+  color: #c7d2fe;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #090b10;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e2536;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* ---------- Panel lateral (ion-modal como drawer) ---------- */
+ion-modal.drawer-modal {
+  --width: 100%;
+  --max-width: 28rem;
+  --height: 100%;
+  --border-radius: 0;
+  --backdrop-opacity: 0.7;
+  --background: #0d1017;
+  justify-content: flex-end;
+  align-items: stretch;
+
+  &::part(content) {
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: -24px 0 50px -12px rgba(0, 0, 0, 0.8);
+  }
+
+  &::part(backdrop) {
+    background: #000000;
+    backdrop-filter: blur(4px);
+  }
+}
+
+/* ---------- Popover del selector de prioridad ---------- */
+ion-popover.priority-popover {
+  --background: rgba(19, 23, 34, 0.97);
+  --box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+  --width: 224px;
+
+  &::part(content) {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    backdrop-filter: blur(20px);
+  }
+
+  ion-item {
+    --color: #cbd5e1;
+    --background-hover: rgba(255, 255, 255, 0.06);
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------- Toast con "Deshacer" ---------- */
+ion-toast.lt-toast {
+  --background: rgba(19, 23, 34, 0.97);
+  --color: #ffffff;
+  --border-radius: 12px;
+  --box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+  --button-color: #ffffff;
+  --max-width: 24rem;
+  font-family: 'Inter', system-ui, sans-serif;
+
+  &::part(container) {
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+  }
+
+  &::part(button),
+  &::part(button cancel) {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+
+ion-toast.lt-toast-inspected::part(icon) { color: #34d399; }
+ion-toast.lt-toast-rejected::part(icon) { color: #fb7185; }
+ion-toast.lt-toast-in_transit::part(icon) { color: #fbbf24; }
+
+/* ---------- Foco de teclado visible (WCAG 2.4.7) ----------
+ * Ionic marca con .ion-focused el control enfocado por teclado; se añade un
+ * anillo de alto contraste porque el fondo translúcido por defecto no basta. */
+ion-button.ion-focused,
+ion-item-option.ion-focused,
+ion-select.ion-focused,
+ion-searchbar.searchbar-has-focus {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 3px;
+  border-radius: 12px;
+}

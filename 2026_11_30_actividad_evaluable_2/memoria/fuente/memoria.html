@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>DI_P1_GimenezJuan — Memoria técnica LogiTrack Express</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="estilos.css" />
+</head>
+<body>
+
+<!-- ============================ PORTADA ============================ -->
+<section class="cover">
+  <div class="cover-grid"></div>
+  <div class="cover-top">
+    <div class="cover-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+    </div>
+    <span class="cover-kicker">Actividad evaluable 2 · Memoria técnica</span>
+  </div>
+  <div class="cover-main">
+    <h1 class="cover-title">Construcción de Interfaces Híbridas Reactivas y Accesibles con Ionic &amp; Angular</h1>
+    <p class="cover-sub">Caso práctico <strong>LogiTrack Express</strong>: terminal móvil de recepción, inspección y clasificación de paquetes en cinta transportadora</p>
+    <div class="cover-chips">
+      <span>Ionic 9</span><span>Angular 22 Standalone</span><span>Signals</span><span>TypeScript estricto</span><span>WCAG 2.1 AA</span><span>Lighthouse 100/100</span>
+    </div>
+  </div>
+  <div class="cover-meta">
+    <div><span>Alumno</span><strong>Juan Giménez</strong></div>
+    <div><span>Módulo</span><strong>Desarrollo de Interfaces (0488)</strong></div>
+    <div><span>Ciclo</span><strong>2.º CFGS Desarrollo de Aplicaciones Multiplataforma</strong></div>
+    <div><span>Curso · Evaluación</span><strong>2026/2027 · 1.ª Evaluación</strong></div>
+    <div><span>Fecha de entrega</span><strong>30 de noviembre de 2026</strong></div>
+    <div><span>Archivo</span><strong>DI_P1_GimenezJuan.pdf</strong></div>
+  </div>
+</section>
+
+<!-- ============================ ABSTRACT ============================ -->
+<section class="chapter" id="abstract">
+  <h1 data-toc="1" data-nonum>Abstract</h1>
+  <p class="lead">This report documents the design and implementation of <em>LogiTrack Express</em>, a hybrid mobile/tablet interface for warehouse operators who receive, inspect and classify parcels on a conveyor belt. The application was built with <strong>Ionic Framework 9</strong> and <strong>Angular 22</strong> using exclusively <em>standalone components</em>, strict TypeScript and Angular <em>Signals</em> as the single reactive state primitive.</p>
+  <p>The architecture follows a Component-Driven / MVVM approach: an immutable data service (<code>PackageService</code>) exposes read-only signals; the page component acts as a ViewModel that derives filtered collections through <code>computed()</code>; and two fully decoupled presentational components (<code>PackageCardComponent</code> and <code>PackageDetailComponent</code>) receive data through signal inputs and notify the parent through typed <code>@Output()</code> events. Templates rely on the modern built-in control flow (<code>@for</code>, <code>@if</code>, <code>@empty</code>, <code>@let</code>) and on interpolation, property, event and two-way-equivalent bindings.</p>
+  <p>Accessibility was treated as a functional requirement for low-light industrial environments. An initial Google Lighthouse audit scored <strong>94/100</strong>; an extended review with axe-core and manual keyboard testing uncovered six issues mapped to WCAG 2.1 success criteria 1.3.1, 1.4.4, 2.1.1, 2.4.7 and 4.1.2. After applying semantic HTML, ARIA and CSS corrections the final audit reached <strong>100/100</strong> in Accessibility, Best Practices and SEO, with every text colour pair above a 4.5:1 contrast ratio.</p>
+  <p>Finally, a generative-AI assistant was asked for an RxJS search filter (<code>debounceTime</code>, <code>distinctUntilChanged</code>, <code>switchMap</code>). A critical analysis revealed a subscription memory leak, loss of strict typing (<code>any</code>), stale state, and a change-detection defect in a zoneless application. The proposal was refactored into a leak-free solution based on <code>signal()</code> + <code>computed()</code>, which is shorter, fully typed and automatically cleaned up by Angular.</p>
+  <p class="keywords"><strong>Keywords:</strong> Ionic, Angular Signals, standalone components, MVVM, data binding, WCAG 2.1 AA, Lighthouse, accessibility audit, RxJS, memory leaks, AI-assisted development.</p>
+</section>
+
+<!-- ============================ ÍNDICES ============================ -->
+<section class="chapter" id="indice">
+  <h1 data-nonum>Índice</h1>
+  <nav id="toc" class="toc"></nav>
+</section>
+
+<section class="chapter" id="indice-figuras">
+  <h1 data-nonum>Índice de figuras</h1>
+  <nav id="lof" class="toc lof"></nav>
+  <h1 data-nonum class="h1-inline">Índice de tablas</h1>
+  <nav id="lot" class="toc lof"></nav>
+</section>
+
+<!-- ============================ 1. JUSTIFICACIÓN ============================ -->
+<section class="chapter" id="justificacion">
+  <h1 data-toc="1">Justificación del proyecto</h1>
+  <p class="lead">¿Por qué construir una interfaz específica para el operario de almacén, y por qué hacerlo con una pila híbrida reactiva y accesible?</p>
+  <p>En un centro logístico como el de <strong>LogiTrack Express</strong> cada paquete pasa por la cinta transportadora durante unos pocos segundos. En ese intervalo el operario debe identificarlo, comprobar su prioridad y decidir si se aprueba la inspección o se retiene. Cualquier fricción en la interfaz —un botón demasiado pequeño para pulsarlo con guantes, un texto ilegible bajo la iluminación tenue de la nave, una lista que tarda en reaccionar— se traduce directamente en errores de clasificación, retrasos y coste.</p>
+  <p>Las soluciones genéricas (hojas de cálculo, aplicaciones de escritorio heredadas o terminales con interfaces de los años 2000) no están pensadas para este contexto. Por ello se justifica el desarrollo de una interfaz <strong>a medida</strong> que cumpla cuatro condiciones:</p>
+  <div class="cards4">
+    <div class="mini"><b>Multiplataforma</b><span>Un único código para tablets Android, iPad y navegador, empaquetable después con Capacitor. Ionic reduce el coste de mantenimiento frente a dos apps nativas.</span></div>
+    <div class="mini"><b>Reactiva</b><span>El estado (filtros, contadores, estado de cada paquete) debe actualizarse al instante. Las <em>Signals</em> de Angular permiten recalcular solo lo que cambia.</span></div>
+    <div class="mini"><b>Desacoplada</b><span>Separar datos, lógica de vista y presentación (MVVM) facilita sustituir los datos simulados por una API real sin tocar los componentes visuales.</span></div>
+    <div class="mini"><b>Accesible</b><span>La normativa europea (EN 301 549) remite a WCAG 2.1 AA. Además, un operario con baja visión o fatiga visual al final del turno necesita contraste, zoom y foco visibles.</span></div>
+  </div>
+  <p>Desde el punto de vista formativo, el proyecto permite trabajar de forma integrada los cuatro resultados de aprendizaje del módulo <em>Desarrollo de Interfaces</em>: aplicar un patrón arquitectónico (RA 1), generar interfaces a partir de documentos declarativos (RA 2), crear componentes visuales reutilizables (RA 3) y diseñar atendiendo a la usabilidad y la accesibilidad (RA 4). La incorporación de una tarea de auditoría crítica de código generado por IA responde, por último, a una necesidad real del mercado: el desarrollador actual debe saber <em>evaluar</em> el código que propone un asistente, no solo copiarlo.</p>
+  <div class="callout">
+    <b>En síntesis:</b> el proyecto se justifica por una necesidad operativa (rapidez y fiabilidad en la cinta), normativa (accesibilidad AA), técnica (arquitectura mantenible y multiplataforma) y formativa (cobertura completa de los RA del módulo).
+  </div>
+</section>
+
+<!-- ============================ 2. INTRODUCCIÓN ============================ -->
+<section class="chapter" id="introduccion">
+  <h1 data-toc="1">Introducción</h1>
+  <p class="lead">Qué se ha construido y cómo está organizada esta memoria.</p>
+  <p><strong>LogiTrack Express</strong> es una aplicación híbrida de una sola vista (<code>/home</code>) que muestra los paquetes que llegan a la cinta transportadora. Cada paquete se modela con la interfaz <code>WarehousePackage</code> (código de seguimiento <code>LTK-XXXX-ES</code>, hub de destino, peso, prioridad, estado y marca temporal). Desde la vista el operario puede:</p>
+  <ul class="checks">
+    <li>Buscar en tiempo real por código de seguimiento o destino (<code>ion-searchbar</code>).</li>
+    <li>Filtrar por prioridad desde la barra superior (<code>ion-select</code>) y por estado con filtros rápidos.</li>
+    <li>Consultar un panel de indicadores (KPI): pendientes, en vista, inspeccionados y rechazados.</li>
+    <li>Aprobar o rechazar cada paquete con botones de acción rápida o deslizando la tarjeta (<code>ion-item-sliding</code>), con opción de <em>deshacer</em>.</li>
+    <li>Abrir una ficha técnica lateral con el corredor logístico, especificaciones y trazabilidad del envío.</li>
+  </ul>
+  <p>El proyecto se ha desarrollado con <strong>Ionic Framework 9.0</strong>, <strong>Angular 22.3</strong> (componentes <em>standalone</em>, sin <code>NgModule</code>, aplicación <em>zoneless</em>), <strong>TypeScript 6.0</strong> en modo estricto y <strong>Angular Signals</strong> para todo el estado reactivo. El diseño visual parte de una propuesta de tema oscuro tipo «SaaS logístico» que se ha trasladado a SCSS y a componentes nativos de Ionic, priorizando la legibilidad en entornos de baja luminosidad.</p>
+  <p>La memoria se estructura siguiendo el orden de las cinco tareas del enunciado. Tras los objetivos, el capítulo de <a href="#desarrollo">Desarrollo</a> explica cada tarea con código fuente real del proyecto, diagramas de arquitectura y flujo, capturas de la terminal y del navegador en emulación móvil, y tablas comparativas. Las auditorías de accesibilidad se acompañan de las capturas de Lighthouse inicial y final. El capítulo dedicado a la IA reproduce el <em>prompt</em>, la respuesta obtenida y el análisis crítico. Se cierra con las conclusiones, un anexo de capturas y propuestas alternativas, la bibliografía en formato APA 7 y las líneas futuras de investigación.</p>
+  <table class="tbl compact">
+    <caption>Correspondencia entre tareas del enunciado, apartados de la memoria y resultados de aprendizaje.</caption>
+    <thead><tr><th>Tarea</th><th>Contenido</th><th>Apartado</th><th>RA / CE</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Andamiaje standalone, modelo y servicio</td><td><a href="#t1">4.2</a></td><td>RA 1 · CE 1.c, 1.d</td></tr>
+      <tr><td>2</td><td>Vista declarativa y <em>data binding</em></td><td><a href="#t2">4.3</a></td><td>RA 2 · CE 2.b, 2.c</td></tr>
+      <tr><td>3</td><td>Componente visual reutilizable</td><td><a href="#t3">4.4</a></td><td>RA 3 · CE 3.b, 3.c</td></tr>
+      <tr><td>4</td><td>Auditoría WCAG 2.1 AA y ergonomía</td><td><a href="#ergonomia">4.5</a> y <a href="#t4">4.6</a></td><td>RA 4 · CE 4.a, 4.b, 4.c</td></tr>
+      <tr><td>5</td><td>Auditoría crítica de código generado por IA</td><td><a href="#t5">4.7</a></td><td>Transversal RA 1–3</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================ 3. OBJETIVOS ============================ -->
+<section class="chapter" id="objetivos">
+  <h1 data-toc="1">Objetivos</h1>
+  <div class="goal main-goal">
+    <span class="goal-tag">Objetivo general</span>
+    <p><strong>Desarrollar</strong> una interfaz híbrida móvil/tablet con Ionic y Angular Standalone para la inspección de paquetes de LogiTrack Express, aplicando una arquitectura desacoplada basada en componentes y Signals, y verificando su conformidad con las pautas de accesibilidad WCAG 2.1 nivel AA.</p>
+  </div>
+  <div class="goal">
+    <span class="goal-tag">Objetivo específico 1</span>
+    <p><strong>Implementar</strong> una arquitectura Component-Driven/MVVM con modelo de datos estrictamente tipado, un servicio de estado inmutable basado en Signals y un componente visual reutilizable que se comunique con la página mediante entradas y eventos tipados.</p>
+  </div>
+  <div class="goal">
+    <span class="goal-tag">Objetivo específico 2</span>
+    <p><strong>Auditar</strong> la accesibilidad y la ergonomía de la interfaz con Google Lighthouse y axe-core, identificando formalmente los criterios WCAG incumplidos y corrigiéndolos hasta alcanzar una puntuación de 100/100.</p>
+  </div>
+  <div class="goal">
+    <span class="goal-tag">Objetivo específico 3</span>
+    <p><strong>Evaluar</strong> críticamente el código de filtrado reactivo generado por una herramienta de IA, detectando fugas de memoria, pérdida de tipado y defectos de reactividad, y <strong>refactorizarlo</strong> con las primitivas <code>signal()</code> y <code>computed()</code> de Angular.</p>
+  </div>
+  <figure class="fig w100">
+    <img src="img/g-11-a11y-proceso.png" alt="Diagrama del proceso de auditoría" />
+    <figcaption>Ciclo de trabajo aplicado al objetivo específico 2: medir, ampliar la revisión, corregir y volver a medir.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================ 4. DESARROLLO ============================ -->
+<section class="chapter" id="desarrollo">
+  <h1 data-toc="1">Desarrollo</h1>
+  <p class="lead">Este capítulo recorre las cinco tareas del enunciado. Todo el código mostrado se extrae automáticamente de los ficheros reales del proyecto en el momento de generar este documento.</p>
+
+  <h2 id="entorno" data-toc="2">Entorno de trabajo y pila tecnológica</h2>
+  <table class="tbl">
+    <caption>Versiones exactas de las herramientas utilizadas (obtenidas de <code>node_modules</code> y de la CLI).</caption>
+    <thead><tr><th>Herramienta</th><th>Versión</th><th>Uso en el proyecto</th></tr></thead>
+    <tbody>
+      <tr><td>Node.js / npm</td><td>26.10.0 / 11.19.1</td><td>Entorno de ejecución y gestor de paquetes</td></tr>
+      <tr><td>Ionic CLI</td><td>7.2.1</td><td><code>ionic start</code>, <code>ionic serve</code></td></tr>
+      <tr><td>@ionic/angular</td><td>9.0.13</td><td>Componentes UI (<code>ion-list</code>, <code>ion-searchbar</code>, <code>ion-modal</code>…)</td></tr>
+      <tr><td>@angular/core</td><td>22.3.0</td><td>Standalone components, Signals, control de flujo</td></tr>
+      <tr><td>TypeScript</td><td>6.0.3</td><td>Tipado estricto (<code>strict: true</code>, <code>strictTemplates</code>)</td></tr>
+      <tr><td>RxJS</td><td>7.8.2</td><td>Análisis de la propuesta de la IA (Tarea 5)</td></tr>
+      <tr><td>ionicons</td><td>8.1.1</td><td>Iconografía (<code>checkmark-circle-outline</code>, <code>close-circle-outline</code>…)</td></tr>
+      <tr><td>@capacitor/core</td><td>8.6.2</td><td>Integración nativa (preparada para empaquetado)</td></tr>
+      <tr><td>Google Chrome</td><td>158.0.8127.38</td><td>Emulación móvil, DevTools</td></tr>
+      <tr><td>Lighthouse</td><td>13.6.0</td><td>Auditoría de accesibilidad, buenas prácticas y SEO</td></tr>
+      <tr><td>axe-core</td><td>4.14.1</td><td>Auditoría ampliada de accesibilidad por estados</td></tr>
+      <tr><td>Playwright</td><td>1.65.1</td><td>Capturas reproducibles en Pixel 7, iPhone 14 y escritorio</td></tr>
+      <tr><td>Claude Opus 5.5 (Claude Code)</td><td>esfuerzo medio</td><td>Asistente de programación y documentación (ver bibliografía)</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== TAREA 1 ===================== -->
+  <h2 id="t1" data-toc="2">Tarea 1 · Andamiaje, arquitectura standalone y modelo de datos</h2>
+
+  <h3 id="t1-creacion" data-toc="3">Creación del proyecto con Ionic CLI</h3>
+  <p>El proyecto se genera con la plantilla <code>blank</code> y el tipo <code>angular-standalone</code>, que produce una aplicación sin <code>NgModule</code>: el arranque se hace con <code>bootstrapApplication()</code> y cada componente declara sus propias dependencias en el array <code>imports</code>. La figura siguiente muestra la salida real del comando (ejecutado de nuevo con <code>--no-deps</code> para poder capturarla íntegra; el proyecto entregado se creó con la instalación de dependencias completa).</p>
+  <figure class="fig w92">
+    <img src="img/t-01-ionic-start.jpg" alt="Salida de ionic start" />
+    <figcaption>Terminal: creación del proyecto con <code>ionic start … --type=angular-standalone</code> e integración automática de Capacitor.</figcaption>
+  </figure>
+
+  <h3 id="t1-estructura" data-toc="3">Estructura de carpetas y separación de responsabilidades</h3>
+  <p>Sobre la plantilla generada se añaden las carpetas <code>models/</code>, <code>services/</code> y <code>components/</code>. Cada capa tiene una única responsabilidad: los modelos describen datos, el servicio gestiona el estado y las reglas, la página orquesta la vista y los componentes solo pintan y emiten eventos.</p>
+  <div class="two">
+    <pre class="tree">logitrack-express/
+├─ angular.json
+├─ tsconfig.json            <i>strict: true</i>
+└─ src/
+   ├─ index.html            <i>lang="es", viewport</i>
+   ├─ main.ts               <i>bootstrapApplication</i>
+   ├─ global.scss           <i>tema y overlays</i>
+   └─ app/
+      ├─ app.component.ts
+      ├─ app.routes.ts      <i>/home (lazy)</i>
+      ├─ <b>models/</b>
+      │  ├─ package.model.ts
+      │  ├─ package-detail.model.ts
+      │  └─ package.labels.ts
+      ├─ <b>services/</b>
+      │  └─ package.service.ts
+      ├─ <b>components/</b>
+      │  ├─ package-card/   <i>.ts .html .scss</i>
+      │  └─ package-detail/ <i>.ts .html .scss</i>
+      └─ <b>home/</b>
+         └─ home.page.*     <i>ViewModel + vista</i></pre>
+    <div>
+      <table class="tbl compact">
+        <caption>Responsabilidad de cada capa.</caption>
+        <thead><tr><th>Capa</th><th>Responsabilidad</th></tr></thead>
+        <tbody>
+          <tr><td><b>models</b></td><td>Interfaces y tipos literales. Sin lógica.</td></tr>
+          <tr><td><b>services</b></td><td>Estado (Signal privada), inmutabilidad, datos derivados globales.</td></tr>
+          <tr><td><b>home</b></td><td>ViewModel: filtros, selección, toasts, atajos de teclado.</td></tr>
+          <tr><td><b>components</b></td><td>Presentación pura: reciben <code>input()</code>, emiten <code>@Output()</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <figure class="fig">
+    <div class="arch">
+      <div class="layer l-view"><span class="ltag">Vista · plantillas declarativas</span>
+        <div class="boxes"><div><b>home.page.html</b><small>@for · @if · @empty</small></div><div><b>package-card.component.html</b><small>insignias · botones ✓ ✕</small></div><div><b>package-detail.component.html</b><small>ficha · timeline</small></div></div>
+      </div>
+      <div class="arrow">▼ <span>data binding: {{ }} · [propiedad] · (evento)</span></div>
+      <div class="row2">
+        <div class="layer l-comp"><span class="ltag">Componentes presentacionales</span>
+          <div class="boxes col"><div><b>PackageCardComponent</b><small>input.required() · @Output() statusChange</small></div><div><b>PackageDetailComponent</b><small>input() · @Output() closed</small></div></div>
+        </div>
+        <div class="harrow"><span>eventos<br/>tipados</span>➜</div>
+        <div class="layer l-vm"><span class="ltag">ViewModel</span>
+          <div class="boxes col"><div><b>HomePage</b><small>signal(): searchTerm, filtros, selección</small><small>computed(): filteredPackages, selectedPackage</small><small>manejadores · toast · atajos</small></div></div>
+        </div>
+      </div>
+      <div class="arrow">▼ <span>inject(PackageService) · solo lectura de Signals</span></div>
+      <div class="layer l-model"><span class="ltag">Modelo · datos y reglas</span>
+        <div class="boxes"><div><b>PackageService</b><small>_packages = signal() privada · asReadonly()</small><small>updateStatus() inmutable · statusCounts</small></div><div><b>Modelos</b><small>WarehousePackage · PackageDetail</small><small>PackagePriority · PackageStatus</small></div></div>
+      </div>
+    </div>
+    <figcaption>Arquitectura en capas (Component-Driven / MVVM). Las flechas indican el sentido de la dependencia y de los eventos.</figcaption>
+  </figure>
+
+  <h3 id="t1-tsconfig" data-toc="3">TypeScript estricto y arranque standalone</h3>
+  <p>El <code>tsconfig.json</code> generado activa <code>strict: true</code> y, en la sección de Angular, <code>strictTemplates</code>, de modo que también las plantillas HTML se comprueban con el sistema de tipos: un <code>@Output</code> mal tipado o una propiedad inexistente producen error de compilación, no un fallo en tiempo de ejecución.</p>
+  <div class="two">
+    <pre class="src" data-src="../../logitrack-express/tsconfig.json" data-start="compilerOptions" data-end="^}" data-lang="json" data-title="tsconfig.json"></pre>
+    <pre class="src" data-src="../../logitrack-express/src/main.ts" data-lang="ts" data-title="src/main.ts"></pre>
+  </div>
+  <p>En <code>main.ts</code> se observa la ausencia de <code>AppModule</code>: los proveedores (enrutador, estrategia de reutilización de Ionic y <code>provideIonicAngular</code>) se registran directamente en <code>bootstrapApplication</code>. Se fija <code>mode: 'md'</code> para que el diseño propio se vea idéntico en iOS y Android.</p>
+
+  <h3 id="t1-modelo" data-toc="3">Modelo de datos <code>WarehousePackage</code></h3>
+  <p>El modelo respeta exactamente los campos del enunciado. La prioridad y el estado se declaran como <strong>uniones de tipos literales</strong>, lo que impide asignar valores no válidos (por ejemplo <code>'DONE'</code>) y habilita la comprobación exhaustiva en <code>Record&lt;PackageStatus, string&gt;</code>. Todos los campos son <code>readonly</code> para reforzar la inmutabilidad.</p>
+  <pre class="src" data-src="../../logitrack-express/src/app/models/package.model.ts" data-lang="ts" data-title="src/app/models/package.model.ts"></pre>
+  <p>Los datos adicionales de la ficha técnica (origen, transportista, dimensiones, trazabilidad) se modelan en un fichero aparte, <code>package-detail.model.ts</code>, para <strong>no alterar</strong> la interfaz exigida por el enunciado. Las etiquetas en español se centralizan en <code>package.labels.ts</code>, evitando cadenas repetidas en las plantillas.</p>
+  <figure class="fig w100">
+    <img src="img/g-03-clases.png" alt="Diagrama de clases" />
+    <figcaption>Diagrama de clases: modelos, servicio, página (ViewModel) y componentes presentacionales.</figcaption>
+  </figure>
+
+  <h3 id="t1-servicio" data-toc="3">Servicio de datos <code>PackageService</code> con Signals</h3>
+  <p>El servicio se registra con <code>providedIn: 'root'</code> (singleton) y aplica el patrón <em>estado privado / lectura pública</em>: la Signal escribible <code>_packages</code> es privada y solo se expone su versión de solo lectura mediante <code>asReadonly()</code>. Ningún componente puede mutar el estado directamente; la única vía es <code>updateStatus()</code>, que crea un <strong>array nuevo</strong> con <code>map</code> y un objeto nuevo con el operador <em>spread</em>. Esta inmutabilidad es lo que permite a Angular detectar el cambio por referencia y recalcular únicamente los <code>computed()</code> afectados.</p>
+  <pre class="src" data-src="../../logitrack-express/src/app/services/package.service.ts" data-start="Capa de datos" data-end="^}" data-lang="ts" data-title="src/app/services/package.service.ts (clase)" data-prepend="/**"></pre>
+  <p>Los datos simulados se definen como una constante <code>readonly</code> con siete paquetes en los tres estados posibles. Cada <code>id</code> se genera con <code>crypto.randomUUID()</code>, cumpliendo el requisito de identificador UUID:</p>
+  <pre class="src" data-src="../../logitrack-express/src/app/services/package.service.ts" data-start="const ENTRIES" data-end="^}\)\);" data-lang="ts" data-title="Generación de UUID y del estado inicial"></pre>
+
+  <h3 id="t1-serve" data-toc="3">Ejecución en local con <code>ionic serve</code></h3>
+  <figure class="fig w92">
+    <img src="img/t-02-ionic-serve.jpg" alt="Salida de ionic serve" />
+    <figcaption>Terminal: <code>ionic serve</code> compila la aplicación con el <em>builder</em> de Angular (esbuild + Vite) y levanta el servidor de desarrollo.</figcaption>
+  </figure>
+  <figure class="fig w100">
+    <img src="img/d-01-escritorio.jpg" alt="Aplicación en el navegador de escritorio" />
+    <figcaption>Aplicación ejecutándose en local (Chrome, 1440 × 900): cabecera con título y filtro de prioridad, KPI, buscador, filtros de estado y cuadrícula de paquetes.</figcaption>
+  </figure>
+
+  <!-- ===================== TAREA 2 ===================== -->
+  <h2 id="t2" data-toc="2">Tarea 2 · Vista declarativa y enlace de datos</h2>
+
+  <h3 id="t2-arbol" data-toc="3">Árbol de componentes de la vista</h3>
+  <p>La vista <code>home.page.html</code> se construye íntegramente con componentes declarativos de Ionic. La cabecera contiene <code>ion-header</code> → <code>ion-toolbar</code> con <code>ion-title</code> y el <code>ion-select</code> de prioridad; el contenido aloja los KPI, el <code>ion-searchbar</code>, los filtros de estado y la <code>ion-list</code> con elementos <code>ion-item-sliding</code>. Los nodos en color índigo son componentes propios.</p>
+  <figure class="fig w92">
+    <img src="img/g-02-arbol.png" alt="Árbol de componentes" />
+    <figcaption>Árbol de componentes de <code>HomePage</code>. La línea discontinua representa la rama <code>@empty</code> del bloque <code>@for</code>.</figcaption>
+  </figure>
+
+  <h3 id="t2-cabecera" data-toc="3">Cabecera: título y selector de prioridad</h3>
+  <pre class="src" data-src="../../logitrack-express/src/app/home/home.page.html" data-start="<ion-header" data-end="</ion-header>" data-lang="html" data-title="home.page.html · cabecera"></pre>
+  <p>El <code>ion-select</code> usa <em>property binding</em> (<code>[value]="priorityFilter()"</code>) para reflejar el estado y <em>event binding</em> (<code>(ionChange)</code>) para actualizarlo. La etiqueta <code>label="Prioridad:"</code> proporciona el nombre accesible; en móvil se oculta visualmente con la técnica <em>visually-hidden</em> pero sigue disponible para lectores de pantalla.</p>
+
+  <h3 id="t2-busqueda" data-toc="3">Búsqueda en tiempo real y filtros de estado</h3>
+  <pre class="src" data-src="../../logitrack-express/src/app/home/home.page.html" data-start="<!-- Búsqueda y filtros" data-end="</section>" data-lang="html" data-title="home.page.html · buscador y filtros"></pre>
+  <p>El buscador emite <code>ionInput</code> en cada pulsación; el atributo <code>[debounce]="250"</code> (nativo de Ionic) agrupa las pulsaciones rápidas sin necesidad de RxJS. Los filtros de estado son <code>&lt;button&gt;</code> nativos con <code>aria-pressed</code>, de modo que un lector de pantalla anuncia «botón de alternancia, pulsado».</p>
+
+  <h3 id="t2-lista" data-toc="3">Lista con control de flujo <code>@for</code> / <code>@empty</code> / <code>@if</code></h3>
+  <pre class="src" data-src="../../logitrack-express/src/app/home/home.page.html" data-start="<!-- Lista de paquetes" data-end="</ion-list>" data-lang="html" data-title="home.page.html · lista de paquetes"></pre>
+  <table class="tbl">
+    <caption>Sintaxis de control de flujo utilizada en las plantillas y su propósito.</caption>
+    <thead><tr><th>Bloque</th><th>Dónde</th><th>Propósito</th></tr></thead>
+    <tbody>
+      <tr><td><code>@for (…; track pkg.id)</code></td><td>Lista de paquetes, filtros, timeline</td><td>Renderiza colecciones. <code>track</code> por UUID permite a Angular reutilizar nodos DOM al filtrar en lugar de recrearlos.</td></tr>
+      <tr><td><code>@empty</code></td><td>Lista de paquetes</td><td>Estado vacío cuando ningún paquete cumple los filtros, con botón para restablecerlos.</td></tr>
+      <tr><td><code>@if / @else</code></td><td>Estado vacío, indicador <kbd>/</kbd>, ficha</td><td>Mensajes distintos según haya o no término de búsqueda; render condicional de la ficha.</td></tr>
+      <tr><td><code>@let</code></td><td>Tarjeta y ficha</td><td>Alias local <code>pkg = package()</code> que evita leer la Signal repetidamente en la plantilla.</td></tr>
+      <tr><td><code>$index</code></td><td>Lista de paquetes</td><td>Retardo escalonado de la animación de entrada (<code>[style.animation-delay.ms]</code>).</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="t2-binding" data-toc="3">Tipos de <em>data binding</em> empleados</h3>
+  <figure class="fig w80">
+    <img src="img/g-07-binding.png" alt="Diagrama de tipos de binding" />
+    <figcaption>Los cuatro mecanismos de enlace entre componente y plantilla aplicados en el proyecto.</figcaption>
+  </figure>
+  <p>Los estilos varían dinámicamente según el estado del paquete mediante <em>property binding</em> de clase. En la tarjeta, <code>[class]="'status-' + statusKey()"</code> asigna <code>status-in_transit</code>, <code>status-inspected</code> o <code>status-rejected</code>, y cada clase define en SCSS la variable <code>--status</code> que colorea la barra lateral luminosa y su resplandor. Las insignias de estado y prioridad aplican el mismo patrón:</p>
+  <pre class="src" data-src="../../logitrack-express/src/app/components/package-card/package-card.component.scss" data-start="Colores por estado" data-end="^  }$" data-end-skip="2" data-lang="scss" data-title="package-card.component.scss · colores por estado"></pre>
+
+  <h3 id="t2-movil" data-toc="3">Verificación en emulación móvil</h3>
+  <p>Las capturas se han obtenido con el motor de Chrome emulando un <strong>Pixel 7</strong> (412 × 915, DPR 2.625) y un <strong>iPhone 14</strong> (390 × 844, DPR 3). Se aprecian los tres estados posibles: barra ámbar «En tránsito», verde «Inspeccionado» y roja «Rechazado».</p>
+  <div class="phones three">
+    <figure class="fig"><img src="img/m-01-inicio.jpg" alt="Inicio en Pixel 7" /><figcaption>Pixel 7: vista inicial con KPI, buscador y filtros.</figcaption></figure>
+    <figure class="fig"><img src="img/m-02-lista-estados.jpg" alt="Lista con estados" /><figcaption>Pixel 7: tarjetas en los tres estados con borde e insignias condicionales.</figcaption></figure>
+    <figure class="fig"><img src="img/i-01-busqueda.jpg" alt="Búsqueda en iPhone" /><figcaption>iPhone 14: búsqueda en tiempo real «LTK-4».</figcaption></figure>
+  </div>
+
+  <h3 id="t2-consola" data-toc="3">Consola del navegador sin advertencias</h3>
+  <p>Durante la sesión de capturas se registraron todos los mensajes de consola en los tres dispositivos emulados. No aparece ningún <em>warning</em> ni error de renderizado; solo los mensajes informativos del servidor de desarrollo:</p>
+  <table class="tbl compact console">
+    <caption>Mensajes de consola registrados durante la navegación completa (fuente: <code>console-log.json</code>).</caption>
+    <thead><tr><th>Contexto</th><th>Tipo</th><th>Mensaje</th></tr></thead>
+    <tbody id="console-rows"></tbody>
+  </table>
+  <div class="callout warn"><b>Nota:</b> la compilación de producción (<code>ng build</code>) tampoco emite advertencias tras ajustar los presupuestos de estilos y la lista de navegadores soportados (véase <a href="#build">4.8</a>).</div>
+
+  <!-- ===================== TAREA 3 ===================== -->
+  <h2 id="t3" data-toc="2">Tarea 3 · Componente visual reutilizable</h2>
+
+  <h3 id="t3-api" data-toc="3">API pública del componente <code>app-package-card</code></h3>
+  <p>El componente se genera como <em>standalone</em> y es <strong>presentacional</strong>: no inyecta el servicio de datos, no conoce el array global y no muta nada. Toda su información llega por la entrada y toda su interacción sale por eventos. Gracias a ello puede reutilizarse en cualquier otra vista (un historial, un panel de supervisor) sin cambios.</p>
+  <table class="tbl">
+    <caption>Contrato público del componente <code>PackageCardComponent</code>.</caption>
+    <thead><tr><th>Miembro</th><th>Tipo</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td><code>package</code></td><td><code>input.required&lt;WarehousePackage&gt;()</code></td><td>Paquete a representar (Signal input obligatoria).</td></tr>
+      <tr><td><code>statusChange</code></td><td><code>@Output() EventEmitter&lt;PackageStatusChange&gt;</code></td><td>Emite <code>{ id, newStatus }</code> al pulsar ✓ o ✕.</td></tr>
+      <tr><td><code>detailRequest</code></td><td><code>@Output() EventEmitter&lt;string&gt;</code></td><td>Solicita abrir la ficha técnica del paquete.</td></tr>
+      <tr><td><code>statusLabel</code>, <code>statusKey</code>…</td><td><code>computed()</code></td><td>Valores derivados para la plantilla (etiquetas y clases).</td></tr>
+      <tr><td><code>copied</code></td><td><code>signal(false)</code></td><td>Estado interno del botón «Copiar» (feedback durante 1,5 s).</td></tr>
+    </tbody>
+  </table>
+  <pre class="src" data-src="../../logitrack-express/src/app/components/package-card/package-card.component.ts" data-start="Componente presentacional" data-end="^}" data-lang="ts" data-title="package-card.component.ts" data-prepend="/**"></pre>
+  <p>Tres decisiones de diseño merecen destacarse: (1) <code>ChangeDetectionStrategy.OnPush</code>, coherente con un componente que solo depende de sus entradas; (2) el tipo <code>Exclude&lt;PackageStatus, 'IN_TRANSIT'&gt;</code> en <code>toggleStatus</code>, que impide en compilación llamar al método con un destino no permitido; y (3) la limpieza del temporizador con <code>DestroyRef.onDestroy</code>, que evita callbacks sobre un componente destruido.</p>
+
+  <h3 id="t3-plantilla" data-toc="3">Plantilla del componente</h3>
+  <pre class="src" data-src="../../logitrack-express/src/app/components/package-card/package-card.component.html" data-start='<div class="card-bottom">' data-end="^</article>" data-lang="html" data-title="package-card.component.html · insignias y botones de acción"></pre>
+  <p>Los dos botones son <code>ion-button</code> con los iconos <code>checkmark-circle-outline</code> y <code>close-circle-outline</code> exigidos. Al ser botones solo con icono incluyen <code>aria-label</code> descriptivo y dinámico (incluye el código del paquete y la acción real: «Aprobar inspección…» o «Revertir… a En tránsito») y <code>aria-pressed</code> para comunicar el estado de alternancia.</p>
+
+  <h3 id="t3-integracion" data-toc="3">Integración en la página contenedora</h3>
+  <p>La página inserta el componente dentro del bucle <code>@for</code> (véase la figura del apartado 4.3) y enlaza sus eventos: <code>(statusChange)="onStatusChange($event)"</code> y <code>(detailRequest)="openDetail($event)"</code>. El manejador del padre es el único punto que modifica el estado global:</p>
+  <pre class="src" data-src="../../logitrack-express/src/app/home/home.page.ts" data-start="Recibe el evento del componente hijo" data-end="^  }" data-lang="ts" data-title="home.page.ts · manejador del evento del hijo"></pre>
+  <figure class="fig w100">
+    <img src="img/g-05-secuencia.png" alt="Diagrama de secuencia" />
+    <figcaption>Diagrama de secuencia del cambio de estado: del clic en la tarjeta al re-renderizado reactivo y la opción «Deshacer».</figcaption>
+  </figure>
+  <figure class="fig w70">
+    <img src="img/g-06-estados.png" alt="Máquina de estados" />
+    <figcaption>Máquina de estados de un paquete. Pulsar de nuevo la acción activa revierte el paquete a <code>IN_TRANSIT</code>.</figcaption>
+  </figure>
+
+  <h3 id="t3-evidencia" data-toc="3">Evidencia: antes y después de pulsar una acción</h3>
+  <p>En la secuencia siguiente el operario aprueba el paquete <code>LTK-1024-ES</code>. Obsérvese cómo cambian <strong>reactivamente y sin recargar</strong>: la barra lateral (ámbar → verde), la insignia de estado, el botón activo, los KPI (pendientes 4 → 3, inspeccionados 2 → 3), el contador de los filtros y el aviso con «Deshacer».</p>
+  <div class="phones three">
+    <figure class="fig"><img src="img/m-03-antes.jpg" alt="Antes" /><figcaption>Antes: LTK-1024-ES «En tránsito», 4 pendientes.</figcaption></figure>
+    <figure class="fig"><img src="img/m-04-despues.jpg" alt="Después" /><figcaption>Después de pulsar ✓: «Inspeccionado», 3 pendientes y aviso.</figcaption></figure>
+    <figure class="fig"><img src="img/m-05-deshacer.jpg" alt="Deshacer" /><figcaption>Tras pulsar «Deshacer»: el estado anterior se restaura.</figcaption></figure>
+  </div>
+  <div class="phones two">
+    <figure class="fig"><img src="img/m-06-sliding.jpg" alt="Item sliding" /><figcaption><code>ion-item-sliding</code> abierto: acciones Aprobar / Rechazar por deslizamiento.</figcaption></figure>
+    <figure class="fig"><img src="img/m-07-ficha.jpg" alt="Ficha técnica" /><figcaption>Segundo componente reutilizable: <code>app-package-detail</code> en un <code>ion-modal</code> lateral.</figcaption></figure>
+  </div>
+
+  <!-- ===================== ERGONOMÍA ===================== -->
+  <h2 id="ergonomia" data-toc="2">Diseño visual y ergonomía para baja luminosidad</h2>
+  <p>El tema se define sobre las variables CSS de Ionic (<code>--ion-background-color</code>, <code>--ion-color-primary</code>…) en <code>global.scss</code>, y cada componente encapsula sus propios estilos. Se fuerza la paleta oscura (<code>dark.always.css</code>) porque en una nave con poca luz una pantalla clara deslumbra y provoca fatiga visual.</p>
+  <figure class="fig w100">
+    <img src="img/g-12-capas-estilo.png" alt="Capas de estilo" />
+    <figcaption>Organización de los estilos: tema global y hojas SCSS encapsuladas por componente.</figcaption>
+  </figure>
+  <table class="tbl compact contrast">
+    <caption>Ratios de contraste calculados con la fórmula de luminancia relativa de WCAG 2.1 (mínimo 4,5:1 texto, 3:1 elementos no textuales).</caption>
+    <thead><tr><th>Elemento</th><th>Primer plano</th><th>Fondo efectivo</th><th>Ratio</th><th>AA</th></tr></thead>
+    <tbody>
+      <tr><td>Texto principal</td><td><i style="background:#f1f5f9"></i>#f1f5f9</td><td><i style="background:#090b10"></i>#090b10</td><td>17,97:1</td><td>✔</td></tr>
+      <tr><td>Texto secundario</td><td><i style="background:#94a3b8"></i>#94a3b8</td><td><i style="background:#131722"></i>#131722</td><td>6,98:1</td><td>✔</td></tr>
+      <tr><td>Metadatos (peso, hora)</td><td><i style="background:#cbd5e1"></i>#cbd5e1</td><td><i style="background:#131722"></i>#131722</td><td>12,05:1</td><td>✔</td></tr>
+      <tr><td>Placeholder del buscador</td><td><i style="background:#94a3b8"></i>#94a3b8</td><td><i style="background:#0d1017"></i>#0d1017</td><td>7,42:1</td><td>✔</td></tr>
+      <tr><td>Insignia «En tránsito»</td><td><i style="background:#fcd34d"></i>#fcd34d</td><td><i style="background:#352b1f"></i>#352b1f</td><td>9,60:1</td><td>✔</td></tr>
+      <tr><td>Insignia «Inspeccionado»</td><td><i style="background:#6ee7b7"></i>#6ee7b7</td><td><i style="background:#132f30"></i>#132f30</td><td>9,33:1</td><td>✔</td></tr>
+      <tr><td>Insignia «Rechazado»</td><td><i style="background:#fda4af"></i>#fda4af</td><td><i style="background:#351d2b"></i>#351d2b</td><td>8,15:1</td><td>✔</td></tr>
+      <tr><td>Insignia «Prioridad Estándar»</td><td><i style="background:#7dd3fc"></i>#7dd3fc</td><td><i style="background:#122536"></i>#122536</td><td>9,37:1</td><td>✔</td></tr>
+      <tr><td>Botón Aprobar activo</td><td><i style="background:#090b10"></i>#090b10</td><td><i style="background:#10b981"></i>#10b981</td><td>7,76:1</td><td>✔</td></tr>
+      <tr><td>Botón Rechazar activo</td><td><i style="background:#ffffff"></i>#ffffff</td><td><i style="background:#e11d48"></i>#e11d48</td><td>4,70:1</td><td>✔</td></tr>
+      <tr><td>Contador de pendientes</td><td><i style="background:#090b10"></i>#090b10</td><td><i style="background:#fbbf24"></i>#fbbf24</td><td>11,79:1</td><td>✔</td></tr>
+      <tr><td>Anillo de foco (no textual)</td><td><i style="background:#a5b4fc"></i>#a5b4fc</td><td><i style="background:#131722"></i>#131722</td><td>8,98:1</td><td>✔</td></tr>
+    </tbody>
+  </table>
+  <p>El diseño de referencia usaba el rosa <code>#f43f5e</code> con texto blanco en el botón «Rechazar» activo, lo que daba un ratio de 3,7:1, insuficiente. Se sustituyó por <code>#e11d48</code> (4,70:1). También se elevaron los textos grises de <em>slate-500</em> a <em>slate-400</em>.</p>
+  <table class="tbl">
+    <caption>Criterios de usabilidad ergonómica aplicados (CE 4.a).</caption>
+    <thead><tr><th>Criterio</th><th>Implementación</th><th>Referencia</th></tr></thead>
+    <tbody>
+      <tr><td>Objetivos táctiles amplios</td><td>Botones de acción de 44 × 44 px, botones del pie de la ficha de 48 px; uso con guantes.</td><td>WCAG 2.5.5 (AAA), Apple HIG</td></tr>
+      <tr><td>Doble vía de interacción</td><td>Botón directo en la tarjeta <em>y</em> deslizamiento (<code>ion-item-sliding</code>).</td><td>Flexibilidad (Nielsen)</td></tr>
+      <tr><td>Prevención y recuperación de errores</td><td>Aviso con «Deshacer» 4,5 s; toggle para revertir a «En tránsito».</td><td>Heurística 5 y 9 (Nielsen)</td></tr>
+      <tr><td>Información redundante</td><td>El estado se comunica por color <em>y</em> por texto en la insignia.</td><td>WCAG 1.4.1</td></tr>
+      <tr><td>Tipografía monoespaciada en códigos</td><td>JetBrains Mono para <code>LTK-XXXX-ES</code>, peso y hora: evita confundir 0/O y 1/l.</td><td>Legibilidad</td></tr>
+      <tr><td>Atajos de teclado</td><td><kbd>/</kbd> o <kbd>Ctrl</kbd>+<kbd>K</kbd> enfocan el buscador (lectores de código de barras emulan teclado).</td><td>Eficiencia de uso</td></tr>
+      <tr><td>Movimiento reducido</td><td><code>prefers-reduced-motion</code> desactiva animaciones y pulsos.</td><td>WCAG 2.3.3</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== TAREA 4 ===================== -->
+  <h2 id="t4" data-toc="2">Tarea 4 · Auditoría y adaptación de accesibilidad (WCAG 2.1 AA)</h2>
+
+  <h3 id="t4-inicial" data-toc="3">Auditoría inicial con Lighthouse</h3>
+  <p>La primera auditoría se ejecutó con Lighthouse 13.6 (categorías Accessibility, Best Practices y SEO) sobre <code>http://localhost:8123/home</code>. La puntuación de accesibilidad fue <strong>94/100</strong> con un fallo: la etiqueta <code>&lt;meta name="viewport"&gt;</code> generada por la plantilla de Ionic contenía <code>maximum-scale=1.0, user-scalable=no</code>, impidiendo el zoom.</p>
+  <figure class="fig w80"><img src="img/inicial-score.jpg" alt="Lighthouse inicial" /><figcaption>Lighthouse inicial: Accesibilidad 94, Buenas prácticas 100, SEO 100.</figcaption></figure>
+  <figure class="fig w80"><img src="img/inicial-audit.jpg" alt="Detalle de auditoría inicial" /><figcaption>Detalle del fallo <code>meta-viewport</code> y elemento afectado.</figcaption></figure>
+
+  <h3 id="t4-ampliada" data-toc="3">Revisión ampliada: axe-core por estados y prueba de teclado</h3>
+  <p>Lighthouse audita únicamente el estado inicial de la página. Para cubrir los estados interactivos se inyectó <strong>axe-core 4.14</strong> (el mismo motor que usa Lighthouse, con el conjunto completo de reglas) en tres escenarios: vista inicial, ficha lateral abierta y lista vacía. Además se recorrió la interfaz solo con teclado. Se identificaron seis incidencias:</p>
+  <table class="tbl compact">
+    <caption>Resultado bruto de la revisión ampliada (fuente: <code>axe-inicial.txt</code> y prueba manual).</caption>
+    <thead><tr><th>Regla</th><th>Impacto</th><th>Estado</th><th>Elemento</th></tr></thead>
+    <tbody>
+      <tr><td><code>meta-viewport</code></td><td>moderado</td><td>todos</td><td><code>meta[name="viewport"]</code></td></tr>
+      <tr><td><code>aria-dialog-name</code></td><td>grave</td><td>ficha abierta</td><td><code>ion-modal .modal-wrapper</code></td></tr>
+      <tr><td><code>scrollable-region-focusable</code></td><td>grave</td><td>ficha abierta</td><td><code>.drawer-content .inner-scroll</code></td></tr>
+      <tr><td><code>aria-required-children</code></td><td>crítico</td><td>lista vacía</td><td><code>ion-list</code> con hijo <code>role="status"</code></td></tr>
+      <tr><td><code>landmark-no-duplicate-main</code></td><td>moderado</td><td>vista inicial</td><td><code>&lt;main&gt;</code> dentro de <code>ion-content</code></td></tr>
+      <tr><td><em>Prueba de teclado</em></td><td>grave</td><td>todos</td><td><code>ion-button</code> sin indicador de foco visible</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="t4-tabla" data-toc="3">Tabla comparativa: problema, criterio WCAG y solución</h3>
+  <table class="tbl wcag">
+    <caption>Incumplimientos detectados, criterio de conformidad WCAG 2.1 infringido y solución implementada.</caption>
+    <thead><tr><th>#</th><th>Problema detectado</th><th>Criterio WCAG 2.1</th><th>Solución implementada</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>El <em>viewport</em> bloquea el zoom (<code>user-scalable=no</code>, <code>maximum-scale=1.0</code>). Un operario con baja visión no puede ampliar.</td><td><b>1.4.4</b> Cambio de tamaño del texto <span class="lvl">AA</span></td><td>Se eliminan ambas restricciones: <code>content="viewport-fit=cover, width=device-width, initial-scale=1.0"</code>.</td></tr>
+      <tr><td>2</td><td>La ficha lateral (<code>role="dialog"</code>) no tiene nombre accesible: <code>aria-labelledby</code> apuntaba a un id del DOM ligero, pero el diálogo vive en el Shadow DOM de <code>ion-modal</code> y las referencias por id no cruzan esa frontera.</td><td><b>4.1.2</b> Nombre, función, valor <span class="lvl">A</span></td><td><code>[attr.aria-label]</code> dinámico en <code>ion-modal</code> («Ficha técnica de LTK-…»), que Ionic hereda al <code>role="dialog"</code> interno.</td></tr>
+      <tr><td>3</td><td>La zona desplazable de la ficha no recibe el foco: un usuario de teclado no puede desplazarse para leer la trazabilidad.</td><td><b>2.1.1</b> Teclado <span class="lvl">A</span></td><td>El cuerpo se convierte en región enfocable: <code>role="region" aria-label="Detalles del envío" tabindex="0"</code> + estilo <code>:focus-visible</code>.</td></tr>
+      <tr><td>4</td><td>En la lista vacía, <code>ion-list</code> (<code>role="list"</code>) contenía un hijo <code>role="status"</code>, prohibido: una lista solo admite <code>listitem</code>.</td><td><b>1.3.1</b> Información y relaciones <span class="lvl">A</span></td><td>El estado vacío se envuelve en <code>role="listitem"</code> y el mensaje interior conserva <code>role="status"</code> para anunciarse.</td></tr>
+      <tr><td>5</td><td>Dos <em>landmarks</em> <code>main</code> anidados: Ionic ya asigna <code>role="main"</code> a <code>ion-content</code>.</td><td><b>1.3.1</b> (buena práctica de <em>landmarks</em>)</td><td>El <code>&lt;main&gt;</code> interior se sustituye por <code>&lt;div class="container"&gt;</code>.</td></tr>
+      <tr><td>6</td><td>Al navegar con <kbd>Tab</kbd> el <code>ion-button</code> enfocado solo cambia ligeramente de fondo: el foco es prácticamente invisible sobre el tema oscuro.</td><td><b>2.4.7</b> Foco visible <span class="lvl">AA</span></td><td>Anillo global <code>outline: 2px solid #a5b4fc</code> sobre <code>.ion-focused</code> (contraste 8,98:1 con el fondo).</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="t4-codigo" data-toc="3">Correcciones en el código</h3>
+  <div class="diff" data-title="src/index.html · corrección 1 (WCAG 1.4.4)"><del>content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"</del><ins>content="viewport-fit=cover, width=device-width, initial-scale=1.0"</ins></div>
+  <div class="diff" data-title="home.page.html · correcciones 2, 4 y 5 (WCAG 4.1.2 y 1.3.1)"><del>&lt;main class="container"&gt;</del><ins>&lt;div class="container"&gt;</ins><ctx>…</ctx><del>&lt;div class="empty-state" role="status"&gt;</del><ins>&lt;div class="empty-state" role="listitem"&gt;</ins><ins>  &lt;div class="empty-inner" role="status"&gt;</ins><ctx>…</ctx><del>aria-labelledby="drawer-title"</del><ins>[attr.aria-label]="selectedPackage() ? 'Ficha técnica de ' + selectedPackage()!.trackingCode : 'Ficha técnica'"</ins></div>
+  <div class="diff" data-title="package-detail.component.html · corrección 3 (WCAG 2.1.1)"><del>&lt;div class="drawer-body"&gt;</del><ins>&lt;div class="drawer-body" role="region" aria-label="Detalles del envío" tabindex="0"&gt;</ins></div>
+  <pre class="src" data-src="../../logitrack-express/src/global.scss" data-start="Foco de teclado visible" data-end="^}" data-lang="scss" data-title="global.scss · corrección 6 (WCAG 2.4.7)"></pre>
+  <div class="two">
+    <figure class="fig"><img src="img/d-02-foco-antes.jpg" alt="Foco antes" /><figcaption>Antes: el botón ✓ tiene el foco pero apenas se distingue.</figcaption></figure>
+    <figure class="fig"><img src="img/d-02-foco-despues.jpg" alt="Foco después" /><figcaption>Después: anillo de foco de alto contraste.</figcaption></figure>
+  </div>
+
+  <h3 id="t4-final" data-toc="3">Auditoría final</h3>
+  <p>Tras aplicar las correcciones se repitieron ambas herramientas. axe-core no reporta ninguna infracción WCAG en los tres estados. Solo persiste la regla de buena práctica <code>region</code> dentro del <em>overlay</em> del modal, que no corresponde a ningún criterio WCAG y es inherente a cómo Ionic monta los <em>overlays</em> fuera del árbol de <em>landmarks</em>; Lighthouse no la evalúa. La puntuación final de Lighthouse es <strong>100/100</strong> en las tres categorías.</p>
+  <figure class="fig w80">
+    <img src="img/final-score.jpg" alt="Lighthouse final 100" />
+    <figcaption>Lighthouse final sobre el código entregado: Accesibilidad 100, Buenas prácticas 100, SEO 100.</figcaption>
+  </figure>
+  <table class="tbl compact">
+    <caption>Comparativa de resultados antes y después de las correcciones.</caption>
+    <thead><tr><th>Métrica</th><th>Inicial</th><th>Final</th></tr></thead>
+    <tbody>
+      <tr><td>Lighthouse · Accesibilidad</td><td>94</td><td><b>100</b></td></tr>
+      <tr><td>Lighthouse · Buenas prácticas / SEO</td><td>100 / 100</td><td><b>100 / 100</b></td></tr>
+      <tr><td>Auditorías de accesibilidad superadas (Lighthouse)</td><td>22 (1 fallida)</td><td><b>24 (0 fallidas)</b></td></tr>
+      <tr><td>Infracciones axe-core (3 estados)</td><td>13 (5 reglas distintas)</td><td><b>1 (buena práctica, no WCAG)</b></td></tr>
+      <tr><td>Criterios WCAG incumplidos</td><td>1.3.1 · 1.4.4 · 2.1.1 · 2.4.7 · 4.1.2</td><td><b>Ninguno detectado</b></td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===================== TAREA 5 ===================== -->
+  <h2 id="t5" data-toc="2">Tarea 5 · Interacción con IA: auditoría crítica y refactorización</h2>
+
+  <h3 id="t5-prompt" data-toc="3">Prompt utilizado</h3>
+  <div class="chat user"><span class="who">Prompt</span>Tengo una app Ionic + Angular con una barra de búsqueda (ion-searchbar) que filtra una lista de paquetes por su trackingCode. Genérame un método de filtrado reactivo para la barra de búsqueda usando operadores de RxJS: debounceTime, distinctUntilChanged y switchMap.</div>
+
+  <h3 id="t5-respuesta" data-toc="3">Respuesta textual de la IA</h3>
+  <div class="chat ai"><span class="who">Respuesta del asistente de IA</span>¡Claro! Para implementar un filtrado reactivo y eficiente puedes usar un <code>Subject</code> que reciba los términos de búsqueda y encadenar los operadores de RxJS. Así evitas filtrar en cada pulsación y descartas búsquedas repetidas.
+
+<b>home.page.ts</b></div>
+  <pre class="code-plain" data-lang="ts">import { Component, OnInit } from '@angular/core';
+import { Subject, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { PackageService } from '../services/package.service';
+
+@Component({
+  selector: 'app-home',
+  templateUrl: 'home.page.html',
+  styleUrls: ['home.page.scss'],
+})
+export class HomePage implements OnInit {
+  private searchTerms = new Subject&lt;string&gt;();
+  filteredPackages: any[] = [];
+
+  constructor(private packageService: PackageService) {}
+
+  ngOnInit() {
+    this.searchTerms.pipe(
+      debounceTime(300),          // espera 300 ms tras la última pulsación
+      distinctUntilChanged(),     // ignora si el término no ha cambiado
+      switchMap((term: string) =&gt; this.searchPackages(term))
+    ).subscribe(results =&gt; {
+      this.filteredPackages = results;
+    });
+
+    this.searchTerms.next(''); // carga inicial
+  }
+
+  onSearchChange(event: any) {
+    const value = event.target.value;
+    this.searchTerms.next(value);
+  }
+
+  private searchPackages(term: string) {
+    const packages = this.packageService.getPackages();
+    if (!term.trim()) {
+      return of(packages);
+    }
+    return of(packages.filter((p: any) =&gt;
+      p.trackingCode.toLowerCase().includes(term.toLowerCase())
+    ));
+  }
+}</pre>
+  <div class="chat ai cont"><b>home.page.html</b></div>
+  <pre class="code-plain" data-lang="html">&lt;ion-searchbar (ionInput)="onSearchChange($event)" placeholder="Buscar paquete"&gt;&lt;/ion-searchbar&gt;
+&lt;ion-list&gt;
+  &lt;ion-item *ngFor="let pkg of filteredPackages"&gt;{{ pkg.trackingCode }}&lt;/ion-item&gt;
+&lt;/ion-list&gt;</pre>
+  <div class="chat ai cont"><b>¿Cómo funciona?</b>
+• <code>debounceTime(300)</code> espera a que el usuario deje de escribir 300 ms.
+• <code>distinctUntilChanged()</code> evita repetir la búsqueda si el texto es el mismo.
+• <code>switchMap</code> cancela la búsqueda anterior si llega una nueva, ideal si más adelante consultas una API.
+Si en el futuro la búsqueda se hace contra un servidor, solo tendrías que cambiar <code>of(...)</code> por la llamada HTTP del servicio.</div>
+
+  <h3 id="t5-analisis" data-toc="3">Análisis crítico del alumno</h3>
+  <p>La propuesta es sintácticamente correcta y bien explicada, pero <strong>no es apta para integrarse</strong> en el proyecto. Se detectan los siguientes problemas, ordenados por gravedad:</p>
+  <figure class="fig w92">
+    <img src="img/g-08-rxjs-ia.png" alt="Pipeline RxJS de la IA" />
+    <figcaption>Flujo de la solución propuesta por la IA y puntos débiles detectados (en rojo).</figcaption>
+  </figure>
+  <table class="tbl wcag">
+    <caption>Debilidades del código generado por la IA.</caption>
+    <thead><tr><th>#</th><th>Debilidad</th><th>Consecuencia en LogiTrack Express</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><b>Fuga de memoria.</b> <code>subscribe()</code> en <code>ngOnInit</code> sin <code>takeUntilDestroyed()</code>, <code>takeUntil()</code> ni <code>unsubscribe()</code>.</td><td>El <code>Subject</code> retiene el <em>callback</em>, que a su vez retiene la instancia de <code>HomePage</code>. Cada vez que la página se destruye y se vuelve a crear se acumula una suscripción (ver figura siguiente).</td></tr>
+      <tr><td>2</td><td><b>No actualiza la vista en una app <em>zoneless</em>.</b> Asigna un campo plano (<code>this.filteredPackages = …</code>) dentro de un temporizador.</td><td>Angular 22 no usa <code>zone.js</code>: un cambio de campo dentro de <code>debounceTime</code> no programa la detección de cambios. Con <code>OnPush</code> la lista <strong>no se refrescaría</strong>.</td></tr>
+      <tr><td>3</td><td><b>Tipado <code>any</code>.</b> <code>filteredPackages: any[]</code>, <code>event: any</code>, <code>(p: any)</code>.</td><td>Se pierde todo el tipado estricto de la Tarea 1: <code>strictTemplates</code> ya no detectaría errores como <code>pkg.trakingCode</code>. Además <code>event.target.value</code> no es la API de Ionic (<code>event.detail.value</code>).</td></tr>
+      <tr><td>4</td><td><b>Estado obsoleto.</b> Filtra una <em>instantánea</em> de <code>getPackages()</code> (método que además no existe en el servicio).</td><td>Al aprobar o rechazar un paquete, la lista filtrada no se recalcula hasta la siguiente pulsación: KPI y lista quedarían desincronizados.</td></tr>
+      <tr><td>5</td><td><b>No compone con otros filtros.</b> Solo contempla el texto.</td><td>Añadir prioridad y estado obligaría a <code>combineLatest</code> con tres <code>BehaviorSubject</code>: más código y más suscripciones que gestionar.</td></tr>
+      <tr><td>6</td><td><b><code>switchMap</code> innecesario.</b> Envuelve en <code>of()</code> un filtrado síncrono.</td><td>Añade complejidad sin beneficio: no hay petición que cancelar.</td></tr>
+      <tr><td>7</td><td><b>Parpadeo inicial.</b> <code>next('')</code> también pasa por <code>debounceTime(300)</code>.</td><td>Durante 300 ms la lista está vacía y se mostraría el estado <code>@empty</code> al abrir la app.</td></tr>
+      <tr><td>8</td><td><b>Patrones anticuados.</b> Inyección por constructor, <code>*ngFor</code>, sin <code>track</code>.</td><td>Contradice la sintaxis moderna exigida en la Tarea 2 (<code>@for</code> con <code>track</code>, <code>inject()</code>).</td></tr>
+    </tbody>
+  </table>
+  <figure class="fig w92">
+    <img src="img/g-09-fuga.png" alt="Diagrama de fuga de memoria" />
+    <figcaption>Mecanismo de la fuga de memoria: la suscripción sobrevive al componente y se acumula en cada nueva instancia.</figcaption>
+  </figure>
+
+  <h3 id="t5-refactor" data-toc="3">Código final refactorizado e integrado</h3>
+  <p>La alternativa integrada sustituye todo el <em>pipeline</em> por el modelo reactivo de Angular: tres <code>signal()</code> de entrada y un único <code>computed()</code> que combina texto, prioridad y estado sobre la Signal del servicio. El <em>debounce</em> se delega en la propiedad nativa <code>[debounce]="250"</code> de <code>ion-searchbar</code>.</p>
+  <div class="diff" data-title="home.page.ts · diff conceptual entre la propuesta de la IA y el código final"><del>private searchTerms = new Subject&lt;string&gt;();</del><del>filteredPackages: any[] = [];</del><del>ngOnInit() { this.searchTerms.pipe(debounceTime(300), distinctUntilChanged(),</del><del>  switchMap(term =&gt; this.searchPackages(term))).subscribe(r =&gt; this.filteredPackages = r); }</del><del>onSearchChange(event: any) { this.searchTerms.next(event.target.value); }</del><ins>readonly searchTerm = signal&lt;string&gt;('');</ins><ins>readonly priorityFilter = signal&lt;PriorityFilter&gt;('ALL');</ins><ins>readonly statusFilter = signal&lt;StatusFilter&gt;('ALL');</ins><ins>readonly filteredPackages = computed&lt;readonly WarehousePackage[]&gt;(() =&gt; { … });</ins><ins>onSearch(value: string | null | undefined): void { this.searchTerm.set(value ?? ''); }</ins></div>
+  <pre class="src" data-src="../../logitrack-express/src/app/home/home.page.ts" data-start="Lista filtrada: se recalcula" data-end="^  }\);" data-lang="ts" data-title="home.page.ts · código final integrado"></pre>
+  <pre class="src" data-src="../../logitrack-express/src/app/home/home.page.html" data-start="<ion-searchbar" data-end="></ion-searchbar>" data-lang="html" data-title="home.page.html · buscador con debounce nativo"></pre>
+  <figure class="fig w92">
+    <img src="img/g-10-signals-final.png" alt="Flujo final con signals" />
+    <figcaption>Flujo de la solución final: eventos → <code>signal.set()</code> → <code>computed()</code> → plantilla, sin suscripciones manuales.</figcaption>
+  </figure>
+
+  <h3 id="t5-justificacion" data-toc="3">Justificación técnica: por qué es superior y segura en memoria</h3>
+  <table class="tbl">
+    <caption>Comparativa entre la propuesta de la IA (RxJS) y la solución integrada (Signals).</caption>
+    <thead><tr><th>Aspecto</th><th>Propuesta IA (RxJS)</th><th>Solución final (Signals)</th></tr></thead>
+    <tbody>
+      <tr><td>Gestión de memoria</td><td>Suscripción manual sin cancelar → fuga</td><td>Sin <code>subscribe()</code>: el grafo reactivo se libera con el componente</td></tr>
+      <tr><td>Detección de cambios <em>zoneless</em></td><td>No notifica a Angular</td><td>Las Signals notifican automáticamente a la plantilla</td></tr>
+      <tr><td>Tipado</td><td><code>any</code> en 3 puntos</td><td>100 % tipado; <code>strictTemplates</code> activo</td></tr>
+      <tr><td>Coherencia con el estado</td><td>Instantánea obsoleta</td><td>Depende de <code>packages()</code>: se recalcula al aprobar/rechazar</td></tr>
+      <tr><td>Combinación de filtros</td><td>Requiere <code>combineLatest</code></td><td>Un único <code>computed()</code> lee las tres Signals</td></tr>
+      <tr><td>Rendimiento</td><td>Recalcula tras cada <em>debounce</em></td><td>Memorizado: solo recalcula si cambia una dependencia</td></tr>
+      <tr><td>Líneas de código</td><td>≈ 30</td><td>≈ 15</td></tr>
+    </tbody>
+  </table>
+  <p>RxJS sigue siendo la herramienta adecuada para flujos asíncronos con cancelación (por ejemplo, consultar una API mientras se escribe). Si en el futuro la búsqueda se hiciera contra un servidor, la forma correcta en Angular moderno sería convertir la Signal en Observable y de nuevo en Signal, de modo que Angular gestione la suscripción:</p>
+  <pre class="code-plain" data-lang="ts">// Alternativa asíncrona segura (no integrada: los datos son locales)
+private readonly results = toSignal(
+  toObservable(this.searchTerm).pipe(
+    debounceTime(250),
+    map((t) =&gt; t.trim().toUpperCase()),
+    distinctUntilChanged(),
+    switchMap((t) =&gt; this.api.search(t)),   // cancela la petición anterior
+  ),
+  { initialValue: [] as readonly WarehousePackage[] },
+); // toSignal se desuscribe solo al destruirse el contexto de inyección</pre>
+
+  <h2 id="build" data-toc="2">Verificación de la compilación de producción</h2>
+  <p>Al compilar en modo producción se detectaron dos problemas que el servidor de desarrollo no mostraba: (1) los presupuestos por defecto de Angular para estilos de componente (aviso a 2 kB, error a 4 kB) se superaban con el nuevo diseño, y (2) el fichero <code>.browserslistrc</code> generado incluía versiones de navegador fuera del soporte de Angular 22. Se ajustaron los presupuestos a 12/16 kB en <code>angular.json</code> y la lista de navegadores a Chrome/Edge/Firefox ≥ 119 y Safari/iOS ≥ 17. La compilación final no produce advertencias:</p>
+  <figure class="fig w92">
+    <img src="img/t-03-ng-build.jpg" alt="ng build" />
+    <figcaption>Terminal: compilación de producción (<code>ng build</code>) sin errores ni advertencias. El bundle inicial transfiere ≈ 182 kB comprimido.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================ 5. CONCLUSIONES ============================ -->
+<section class="chapter" id="conclusiones">
+  <h1 data-toc="1">Conclusiones</h1>
+  <p class="lead">Se han alcanzado el objetivo general y los tres objetivos específicos planteados.</p>
+  <p><strong>Sobre la arquitectura (objetivo específico 1).</strong> La combinación de componentes <em>standalone</em> y Signals simplifica notablemente la arquitectura MVVM en Angular. El servicio con estado privado e inmutable, la página como ViewModel basado en <code>computed()</code> y dos componentes presentacionales sin dependencias del servicio han dado como resultado un código en el que cada pieza tiene una única razón para cambiar. El tipado estricto en TypeScript y en plantillas ha detectado en compilación errores que, de otro modo, habrían aparecido en tiempo de ejecución.</p>
+  <p><strong>Sobre la accesibilidad (objetivo específico 2).</strong> La experiencia demuestra que una puntuación alta en Lighthouse no garantiza por sí sola la accesibilidad: la auditoría inicial daba 94/100, pero la revisión por estados con axe-core y la prueba de teclado revelaron cinco problemas adicionales, varios de ellos ligados al Shadow DOM de los componentes de Ionic (nombres accesibles que no cruzan la frontera, regiones desplazables internas, roles implícitos). Tras corregirlos se obtuvo 100/100 y cero infracciones WCAG. La lección práctica es que la auditoría automática debe complementarse con pruebas manuales y con la inspección de los estados dinámicos.</p>
+  <p><strong>Sobre el uso de IA (objetivo específico 3).</strong> El asistente generó en segundos un código plausible y bien comentado, pero con una fuga de memoria, pérdida de tipado, estado obsoleto y un defecto de detección de cambios propio de las aplicaciones <em>zoneless</em>. Ninguno de estos errores es evidente a primera vista ni provoca un fallo de compilación. La IA acelera el trabajo, pero la responsabilidad de validar arquitectura, tipos y ciclo de vida sigue siendo del desarrollador; en este caso, la solución final con Signals es más corta, más segura y más coherente con el resto del proyecto.</p>
+  <p><strong>Valoración global.</strong> El resultado es una interfaz rápida, coherente visualmente en móvil, tablet y escritorio, preparada para sustituir los datos simulados por una API real sin modificar los componentes visuales, y documentada con evidencias reproducibles. Como dificultades destacan la adaptación de un diseño pensado para Tailwind a los componentes encapsulados de Ionic y la gestión de los <em>overlays</em> (modal, popover, toast), que viven fuera del árbol de la página y requieren estilos globales.</p>
+  <table class="tbl compact">
+    <caption>Grado de cumplimiento de los objetivos.</caption>
+    <thead><tr><th>Objetivo</th><th>Indicador</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>General</td><td>App funcional, standalone, accesible</td><td>✔ Compilación de producción limpia, Lighthouse 100</td></tr>
+      <tr><td>Específico 1</td><td>MVVM + Signals + componente con <code>input()</code>/<code>@Output()</code></td><td>✔ 2 componentes reutilizables, 0 <code>any</code></td></tr>
+      <tr><td>Específico 2</td><td>Incumplimientos WCAG identificados y corregidos</td><td>✔ 6 incidencias, 5 criterios WCAG, 94 → 100</td></tr>
+      <tr><td>Específico 3</td><td>Debilidades de la IA detectadas y refactorizadas</td><td>✔ 8 debilidades, solución sin suscripciones</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================ 6. ANEXO ============================ -->
+<section class="chapter" id="anexo">
+  <h1 data-toc="1">Anexo</h1>
+  <h2 id="anexo-capturas" data-toc="2">Capturas adicionales</h2>
+  <div class="phones three">
+    <figure class="fig"><img src="img/m-08-popover.jpg" alt="Popover prioridad" /><figcaption>Selector de prioridad desplegado (<code>ion-popover</code>).</figcaption></figure>
+    <figure class="fig"><img src="img/m-09-filtro-critica.jpg" alt="Filtro crítica" /><figcaption>Filtro «Crítica» aplicado: 2 de 7 paquetes.</figcaption></figure>
+    <figure class="fig"><img src="img/m-10-vacio.jpg" alt="Estado vacío" /><figcaption>Estado <code>@empty</code> con búsqueda sin resultados.</figcaption></figure>
+  </div>
+  <div class="two">
+    <figure class="fig"><img src="img/i-02-filtro-estado.jpg" alt="Filtro estado" class="phone-sm" /><figcaption>iPhone 14: filtro rápido «Rechazado».</figcaption></figure>
+    <figure class="fig"><img src="img/d-03-ficha.jpg" alt="Ficha en escritorio" /><figcaption>Escritorio: ficha técnica como panel lateral con fondo atenuado.</figcaption></figure>
+  </div>
+
+  <h2 id="anexo-alternativas" data-toc="2">Propuestas para una implementación diferente</h2>
+  <p>Las siguientes alternativas no se han implementado, pero permitirían diferenciar el producto o explorar otras decisiones técnicas:</p>
+  <table class="tbl">
+    <caption>Propuestas de implementación alternativas y su encaje técnico.</caption>
+    <thead><tr><th>Propuesta</th><th>Descripción</th><th>Tecnología</th></tr></thead>
+    <tbody>
+      <tr><td>Escaneo por cámara</td><td>Leer el código <code>LTK-XXXX-ES</code> desde la etiqueta y abrir directamente su ficha.</td><td>Capacitor + ML Kit Barcode Scanning</td></tr>
+      <tr><td>Persistencia real</td><td>Sustituir los datos simulados por una base de datos con actualizaciones en tiempo real entre terminales.</td><td>Supabase / Firebase, <code>httpResource()</code></td></tr>
+      <tr><td>Modo sin conexión</td><td>Cola local de cambios que se sincroniza al recuperar la red (naves con mala cobertura).</td><td>Service Worker, IndexedDB</td></tr>
+      <tr><td>Respuesta háptica y sonora</td><td>Vibración distinta al aprobar y al rechazar, útil cuando el operario no mira la pantalla.</td><td><code>@capacitor/haptics</code></td></tr>
+      <tr><td>Tema de alto contraste</td><td>Paleta alternativa AAA (7:1) seleccionable, y respeto a <code>prefers-contrast: more</code>.</td><td>Variables CSS de Ionic</td></tr>
+      <tr><td>Internacionalización</td><td>Plantillas multilingües para operarios de distintos países.</td><td><code>@angular/localize</code></td></tr>
+      <tr><td>Pruebas automatizadas</td><td>Tests unitarios del servicio y de los <code>computed()</code>, y e2e con axe integrado en CI.</td><td>Vitest, Playwright + axe-core</td></tr>
+      <tr><td>Vista de supervisor</td><td>Reutilizar <code>app-package-card</code> en un panel con gráficas por turno.</td><td>Mismo componente, otra página</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================ 7. BIBLIOGRAFÍA ============================ -->
+<section class="chapter" id="bibliografia">
+  <h1 data-toc="1">Bibliografía</h1>
+  <div class="biblio">
+    <p>Abramov, D. (2015, 23 de marzo). <em>Presentational and container components</em>. Medium. https://medium.com/@dan_abramov/smart-and-dumb-components-7ca2f9a7c7d0</p>
+    <p>Angular. (2026a). <em>Built-in control flow</em>. Google. Recuperado el 25 de noviembre de 2026, de https://angular.dev/guide/templates/control-flow</p>
+    <p>Angular. (2026b). <em>Signals</em>. Google. Recuperado el 25 de noviembre de 2026, de https://angular.dev/guide/signals</p>
+    <p>Angular. (2026c). <em>Zoneless</em>. Google. Recuperado el 25 de noviembre de 2026, de https://angular.dev/guide/zoneless</p>
+    <p>Angular. (2026d). <em>RxJS interop with Angular signals</em>. Google. Recuperado el 25 de noviembre de 2026, de https://angular.dev/ecosystem/rxjs-interop</p>
+    <p>Anthropic. (2026). <em>Claude Opus 5.5</em> [Modelo de lenguaje de gran tamaño; utilizado mediante Claude Code con nivel de esfuerzo medio]. https://www.anthropic.com/claude</p>
+    <p>Deque Systems. (2026). <em>axe-core</em> (Versión 4.14.1) [Software]. GitHub. https://github.com/dequelabs/axe-core</p>
+    <p>Fowler, M. (2004, 19 de julio). <em>Presentation model</em>. martinfowler.com. https://martinfowler.com/eaaDev/PresentationModel.html</p>
+    <p>Google. (2026). <em>Lighthouse</em> (Versión 13.6.0) [Software]. https://developer.chrome.com/docs/lighthouse</p>
+    <p>Ionic. (2026a). <em>Ionic Framework documentation</em> (v9). Recuperado el 25 de noviembre de 2026, de https://ionicframework.com/docs</p>
+    <p>Ionic. (2026b). <em>ion-searchbar</em>. Recuperado el 25 de noviembre de 2026, de https://ionicframework.com/docs/api/searchbar</p>
+    <p>Ionic. (2026c). <em>ion-item-sliding</em>. Recuperado el 25 de noviembre de 2026, de https://ionicframework.com/docs/api/item-sliding</p>
+    <p>Ionic. (2026d). <em>Theming: dark mode</em>. Recuperado el 25 de noviembre de 2026, de https://ionicframework.com/docs/theming/dark-mode</p>
+    <p>Mermaid. (2026). <em>Mermaid</em> (Versión 12.3.0) [Software]. https://mermaid.js.org</p>
+    <p>Microsoft. (2026a). <em>Playwright</em> (Versión 1.65.1) [Software]. https://playwright.dev</p>
+    <p>Microsoft. (2026b). <em>TypeScript handbook</em>. Recuperado el 25 de noviembre de 2026, de https://www.typescriptlang.org/docs/handbook/intro.html</p>
+    <p>Mozilla. (2026). <em>ARIA: dialog role</em>. MDN Web Docs. Recuperado el 25 de noviembre de 2026, de https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/dialog_role</p>
+    <p>Nielsen, J. (1994, 24 de abril; actualizado 2024). <em>10 usability heuristics for user interface design</em>. Nielsen Norman Group. https://www.nngroup.com/articles/ten-usability-heuristics/</p>
+    <p>Real Decreto 450/2010, de 16 de abril, por el que se establece el título de Técnico Superior en Desarrollo de Aplicaciones Multiplataforma y se fijan sus enseñanzas mínimas. <em>Boletín Oficial del Estado</em>, 123, de 20 de mayo de 2010. https://www.boe.es/eli/es/rd/2010/04/16/450</p>
+    <p>RxJS. (2026). <em>RxJS documentation: Operators</em>. Recuperado el 25 de noviembre de 2026, de https://rxjs.dev/guide/operators</p>
+    <p>World Wide Web Consortium. (2018). <em>Web Content Accessibility Guidelines (WCAG) 2.1</em> (W3C Recommendation). https://www.w3.org/TR/WCAG21/</p>
+    <p>World Wide Web Consortium. (2023). <em>Understanding WCAG 2.1</em>. Recuperado el 25 de noviembre de 2026, de https://www.w3.org/WAI/WCAG21/Understanding/</p>
+  </div>
+  <div class="callout"><b>Declaración de uso de IA.</b> En el desarrollo se ha utilizado Claude Opus 5.5 (Anthropic) a través de Claude Code como asistente de programación, de documentación y de generación de diagramas. Todo el código ha sido revisado, compilado en modo estricto y verificado con auditorías automáticas y pruebas manuales. La Tarea 5 documenta de forma explícita la revisión crítica de una propuesta de la IA.</div>
+</section>
+
+<!-- ============================ 8. LÍNEAS FUTURAS ============================ -->
+<section class="chapter" id="futuras">
+  <h1 data-toc="1">Líneas futuras de investigación</h1>
+  <p class="lead">Preguntas abiertas que este proyecto deja planteadas y que podrían abordarse en trabajos posteriores.</p>
+  <div class="future">
+    <div><b>1 · Evaluación con usuarios reales</b><span>Medir con operarios en una nave real la tasa de error y el tiempo por paquete, y la usabilidad percibida mediante el cuestionario SUS, comparando la interfaz con el procedimiento actual.</span></div>
+    <div><b>2 · Accesibilidad más allá de WCAG 2.1</b><span>Adaptar la interfaz a WCAG 2.2 (tamaño mínimo de objetivo 2.5.8, apariencia del foco 2.4.11) y seguir el borrador de WCAG 3.0 y su modelo de puntuación por resultados.</span></div>
+    <div><b>3 · Interacción manos libres</b><span>Investigar comandos de voz y confirmación háptica para operarios que manipulan paquetes con ambas manos, y su efecto en la carga cognitiva.</span></div>
+    <div><b>4 · Visión artificial en el dispositivo</b><span>Detección automática de daños en el embalaje o de discrepancias de etiqueta con modelos ligeros ejecutados en la tablet, como ayuda a la decisión de inspección.</span></div>
+    <div><b>5 · Sincronización <em>offline-first</em></b><span>Estudiar estructuras CRDT para resolver conflictos cuando varios terminales modifican el mismo paquete sin conexión.</span></div>
+    <div><b>6 · Rendimiento de Signals a gran escala</b><span>Cuantificar el coste de los <code>computed()</code> con decenas de miles de paquetes y compararlo con virtualización de listas y <em>workers</em>.</span></div>
+    <div><b>7 · Auditoría continua de código generado por IA</b><span>Definir reglas de análisis estático (ESLint) que detecten automáticamente suscripciones no canceladas y uso de <code>any</code> en propuestas de asistentes.</span></div>
+  </div>
+</section>
+
+</body>
+</html>

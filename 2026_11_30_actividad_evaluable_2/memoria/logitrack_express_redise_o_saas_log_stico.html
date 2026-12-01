@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogiTrack Express — Control de Inspección Logística</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: {
+              950: '#090b10',
+              900: '#0d1017',
+              850: '#131722',
+              800: '#181d2a',
+              750: '#1e2536',
+            }
+          },
+          animation: {
+            'fade-in-up': 'fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            fadeInUp: {
+              '0%': { opacity: '0', transform: 'translateY(14px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Estilos base y scrollbar elegante */
+    body {
+      background-color: #090b10;
+      color: #f1f5f9;
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 10%, rgba(99, 102, 241, 0.07) 0%, transparent 40%);
+      background-attachment: fixed;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090b10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e2536;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Patrón sutil de cuadrícula estilo Vercel/Linear */
+    .bg-grid-pattern {
+      background-size: 32px 32px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    }
+
+    /* Transiciones y brillos de tarjetas */
+    .shipment-card {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), 
+                  box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), 
+                  border-color 0.25s ease,
+                  background-color 0.25s ease;
+    }
+    .shipment-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    /* Indicadores laterales con glow */
+    .status-glow-transit {
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
+    }
+    .status-glow-inspected {
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+    }
+    .status-glow-rejected {
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+    }
+
+    /* Micro-interacción en botones */
+    .action-btn {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .action-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Drawer lateral */
+    .drawer-backdrop {
+      transition: opacity 0.3s ease;
+    }
+    .drawer-panel {
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200 bg-grid-pattern">
+
+  <!-- Barra de Navegación Superior con Glassmorphism -->
+  <header class="sticky top-0 z-30 border-b border-white/[0.08] bg-surface-950/75 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      
+      <!-- Logo & Identidad -->
+      <div class="flex items-center gap-3.5">
+        <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/25 ring-1 ring-white/20">
+          <!-- Icono moderno de paquete/ruta -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+            <path d="m3.3 7 8.7 5 8.7-5"/>
+            <path d="M12 22V12"/>
+          </svg>
+          <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-surface-950"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">LogiTrack <span class="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">Express</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+              Hub Península
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Terminal de Control e Inspección Aduanera</p>
+        </div>
+      </div>
+
+      <!-- Controles de Cabecera: Selector de Prioridad + Estado Operativo -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- Indicador en vivo -->
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-xs text-slate-400">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span>Sincronizado</span>
+        </div>
+
+        <!-- Dropdown Estilizado de Prioridad -->
+        <div class="relative" id="priorityDropdownContainer">
+          <button id="priorityDropdownBtn" type="button" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-white/10 text-xs sm:text-sm font-medium text-slate-200 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+            <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <span class="text-slate-400 hidden sm:inline">Prioridad:</span>
+            <span id="selectedPriorityLabel" class="text-white font-semibold">Todas</span>
+            <svg id="priorityChevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <!-- Menú desplegable -->
+          <div id="priorityDropdownMenu" class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-surface-850/95 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/80 py-1.5 z-40 origin-top-right transition-all">
+            <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Filtrar por nivel</div>
+            <button data-priority="Todas" class="priority-option w-full flex items-center justify-between px-3.5 py-2 text-sm text-left text-white bg-white/[0.06] hover:bg-white/[0.08] transition-colors">
+              <span class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                Todas las prioridades
+              </span>
+              <svg class="w-4 h-4 text-indigo-400 check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+            <button data-priority="Prioridad Crítica" class="priority-option w-full flex items-center justify-between px-3.5 py-2 text-sm text-left text-slate-300 hover:bg-white/[0.06] transition-colors">
+              <span class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                Prioridad Crítica
+              </span>
+              <svg class="w-4 h-4 text-indigo-400 check-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+            <button data-priority="Prioridad Estándar" class="priority-option w-full flex items-center justify-between px-3.5 py-2 text-sm text-left text-slate-300 hover:bg-white/[0.06] transition-colors">
+              <span class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                Prioridad Estándar
+              </span>
+              <svg class="w-4 h-4 text-indigo-400 check-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+            <button data-priority="Prioridad Baja" class="priority-option w-full flex items-center justify-between px-3.5 py-2 text-sm text-left text-slate-300 hover:bg-white/[0.06] transition-colors">
+              <span class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                Prioridad Baja
+              </span>
+              <svg class="w-4 h-4 text-indigo-400 check-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Panel de Métricas Resumen (KPIs) con Contadores Animados -->
+    <section aria-label="Resumen operativo" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- KPI 1: Pendientes de inspección -->
+      <div class="relative overflow-hidden rounded-2xl bg-surface-850/90 border border-amber-500/20 p-4 sm:p-5 shadow-lg">
+        <div class="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-amber-500/10 blur-2xl"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-medium text-slate-400">Pendientes de inspección</span>
+          <span class="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2.5">
+          <span id="kpiPending" class="text-2xl sm:text-3xl font-bold tracking-tight text-amber-400 font-mono">4</span>
+          <span class="inline-flex items-center gap-1 text-xs font-medium text-amber-300/80 bg-amber-500/10 px-2 py-0.5 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+            En tránsito
+          </span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Mostrando / Total -->
+      <div class="relative overflow-hidden rounded-2xl bg-surface-850/90 border border-white/[0.08] p-4 sm:p-5 shadow-lg">
+        <div class="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-indigo-500/10 blur-2xl"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-medium text-slate-400">Paquetes en vista</span>
+          <span class="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpiShowing" class="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono">7</span>
+          <span class="text-xs text-slate-400">de <span id="kpiTotal" class="text-slate-300 font-medium">7</span> paquetes</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Inspeccionados -->
+      <div class="relative overflow-hidden rounded-2xl bg-surface-850/90 border border-white/[0.08] p-4 sm:p-5 shadow-lg">
+        <div class="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-emerald-500/10 blur-2xl"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-medium text-slate-400">Inspeccionados</span>
+          <span class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpiInspected" class="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-400 font-mono">1</span>
+          <span class="text-xs text-emerald-400/80">Aprobados OK</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Rechazados -->
+      <div class="relative overflow-hidden rounded-2xl bg-surface-850/90 border border-white/[0.08] p-4 sm:p-5 shadow-lg">
+        <div class="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-rose-500/10 blur-2xl"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-medium text-slate-400">Rechazados</span>
+          <span class="p-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="15" y1="9" x2="9" y2="15"></line>
+              <line x1="9" y1="9" x2="15" y2="15"></line>
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpiRejected" class="text-2xl sm:text-3xl font-bold tracking-tight text-rose-400 font-mono">1</span>
+          <span class="text-xs text-rose-400/80">Incidencia / Retenido</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de Búsqueda y Filtros Rápidos -->
+    <section class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 bg-surface-850/60 p-3 rounded-2xl border border-white/[0.07] backdrop-blur-md">
+      
+      <!-- Buscador Moderno con Atajo Visual -->
+      <div class="relative flex-1 group">
+        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+          <svg class="w-4 h-4 text-slate-400 group-focus-within:text-indigo-400 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+        <input 
+          id="searchInput" 
+          type="text" 
+          placeholder="Buscar por código LTK-XXXX-ES, ruta o peso (ej. 12.5 kg)..." 
+          class="w-full pl-10 pr-24 py-2.5 bg-surface-900/90 border border-white/[0.08] rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500/60 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+        />
+        <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center gap-1.5">
+          <!-- Botón limpiar búsqueda -->
+          <button id="clearSearchBtn" type="button" title="Limpiar búsqueda" class="hidden p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <!-- Badge de atajo de teclado -->
+          <kbd class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-mono font-medium text-slate-400 bg-surface-800 border border-white/10 rounded-md shadow-inner">
+            /
+          </kbd>
+        </div>
+      </div>
+
+      <!-- Píldoras de Filtro Rápido por Estado -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 no-scrollbar" role="tablist" aria-label="Filtrar por estado">
+        <button data-status="Todos" class="status-pill active px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 whitespace-nowrap">
+          Todos <span class="ml-1 opacity-75 font-mono" id="pillCountAll">7</span>
+        </button>
+        <button data-status="En tránsito" class="status-pill px-3.5 py-2 rounded-xl text-xs font-medium transition-all bg-surface-900/80 text-slate-400 hover:text-slate-200 border border-white/[0.06] hover:border-white/15 whitespace-nowrap flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          En tránsito <span class="ml-0.5 opacity-75 font-mono" id="pillCountTransit">5</span>
+        </button>
+        <button data-status="Inspeccionado" class="status-pill px-3.5 py-2 rounded-xl text-xs font-medium transition-all bg-surface-900/80 text-slate-400 hover:text-slate-200 border border-white/[0.06] hover:border-white/15 whitespace-nowrap flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          Inspeccionado <span class="ml-0.5 opacity-75 font-mono" id="pillCountInspected">1</span>
+        </button>
+        <button data-status="Rechazado" class="status-pill px-3.5 py-2 rounded-xl text-xs font-medium transition-all bg-surface-900/80 text-slate-400 hover:text-slate-200 border border-white/[0.06] hover:border-white/15 whitespace-nowrap flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+          Rechazado <span class="ml-0.5 opacity-75 font-mono" id="pillCountRejected">1</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Sub-barra de estado de resultados -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs sm:text-sm text-slate-400">
+      <div class="flex items-center gap-2">
+        <span>Pendientes de inspección:</span>
+        <span id="inlinePendingBadge" class="inline-flex items-center justify-center px-2 py-0.5 rounded-md font-mono font-bold text-xs bg-amber-400 text-surface-950 shadow-sm shadow-amber-400/20">4</span>
+        <span class="text-slate-600">·</span>
+        <span id="inlineShowingText" class="text-slate-300 font-medium">Mostrando 7 paquetes</span>
+      </div>
+      <div class="text-xs text-slate-500 hidden sm:flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        Haz clic en una tarjeta para ver su trazabilidad completa
+      </div>
+    </div>
+
+    <!-- Contenedor de Lista / Tarjetas de Paquetes -->
+    <section id="packagesList" class="grid grid-cols-1 md:grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-4 items-stretch" aria-live="polite">
+      <!-- Renderizado dinámico mediante JS -->
+    </section>
+
+    <!-- Estado Vacío (cuando no hay coincidencias) -->
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-16 px-4 text-center rounded-2xl bg-surface-850/50 border border-dashed border-white/10">
+      <div class="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-slate-400 mb-4">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </div>
+      <h3 class="text-base font-semibold text-white">No se encontraron paquetes</h3>
+      <p class="text-sm text-slate-400 mt-1 max-w-md">No hay envíos que coincidan con los filtros o el código de búsqueda actual.</p>
+      <button id="resetFiltersBtn" type="button" class="mt-5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-all shadow-lg shadow-indigo-600/25">
+        Restablecer todos los filtros
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Panel Lateral (Drawer) de Detalles del Envío -->
+  <div id="detailDrawer" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <!-- Backdrop oscuro -->
+    <div id="drawerBackdrop" class="drawer-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm opacity-0"></div>
+    
+    <!-- Panel deslizante derecho -->
+    <div id="drawerPanel" class="drawer-panel fixed inset-y-0 right-0 max-w-md w-full bg-surface-900 border-l border-white/10 shadow-2xl flex flex-col translate-x-full">
+      <!-- Cabecera del Drawer -->
+      <div class="px-6 py-5 border-b border-white/[0.08] flex items-center justify-between bg-surface-850/60">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">Ficha Técnica de Envío</span>
+          <h2 id="drawerTitle" class="text-lg font-bold font-mono text-white mt-0.5">LTK-1024-ES</h2>
+        </div>
+        <button id="closeDrawerBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Cuerpo del Drawer -->
+      <div id="drawerContent" class="flex-1 overflow-y-auto p-6 space-y-6">
+        <!-- Contenido dinámico -->
+      </div>
+
+      <!-- Acciones rápidas en el pie del Drawer -->
+      <div id="drawerFooter" class="p-5 border-t border-white/[0.08] bg-surface-850/80 flex items-center gap-3">
+        <!-- Botones dinámicos -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de Notificaciones Toast (Esquina Inferior Derecha) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Lógica de la Aplicación -->
+  <script>
+    // Datos exactos de los 7 paquetes de la captura + metadatos enriquecidos para el panel lateral
+    const initialPackages = [
+      {
+        id: 'LTK-1024-ES',
+        route: 'Madrid - Coslada',
+        origin: 'Centro Logístico Madrid Sur',
+        destination: 'Hub Aduanero Coslada (Nave 4)',
+        weight: '12.5 kg',
+        time: '08:15',
+        priority: 'Prioridad Crítica',
+        status: 'En tránsito',
+        pendingMetric: true, // Cuenta en los 4 pendientes iniciales
+        carrier: 'Flota Express #M-04',
+        dimensions: '60 × 40 × 35 cm',
+        content: 'Componentes electrónicos de precisión',
+        notes: 'Requiere verificación de precinto térmico antes de despacho.',
+        timeline: [
+          { time: '06:40', event: 'Admitido en origen Madrid Sur', done: true },
+          { time: '07:50', event: 'Clasificación automatizada completada', done: true },
+          { time: '08:15', event: 'En muelle de inspección Coslada', done: true, current: true },
+          { time: 'Est. 11:00', event: 'Salida a reparto final', done: false }
+        ]
+      },
+      {
+        id: 'LTK-2048-ES',
+        route: 'Barcelona - Zona Franca',
+        origin: 'Terminal El Prat Carga',
+        destination: 'Consorci Zona Franca Sector B',
+        weight: '3.2 kg',
+        time: '08:32',
+        priority: 'Prioridad Estándar',
+        status: 'Inspeccionado',
+        pendingMetric: false,
+        carrier: 'Unidad Ruta #B-19',
+        dimensions: '35 × 25 × 20 cm',
+        content: 'Documentación certificada y muestras textiles',
+        notes: 'Escáner RX sin anomalías. Etiquetado verificado correctamente.',
+        timeline: [
+          { time: '07:10', event: 'Recepción en terminal Barcelona', done: true },
+          { time: '08:15', event: 'Control documental y pesaje OK', done: true },
+          { time: '08:32', event: 'Inspección aprobada por operario', done: true, current: true }
+        ]
+      },
+      {
+        id: 'LTK-3317-ES',
+        route: 'Valencia - Puerto',
+        origin: 'Muelle Contenedores Levante',
+        destination: 'Plataforma Logística Ribarroja',
+        weight: '27.8 kg',
+        time: '09:05',
+        priority: 'Prioridad Baja',
+        status: 'Rechazado',
+        pendingMetric: false,
+        carrier: 'Transporte Pesado #V-02',
+        dimensions: '80 × 60 × 55 cm',
+        content: 'Suministros industriales paletizados',
+        notes: 'Retenido: discrepancia de +1.4 kg respecto al manifiesto declarado.',
+        timeline: [
+          { time: '07:45', event: 'Descarga en terminal portuaria', done: true },
+          { time: '08:50', event: 'Alerta en báscula dinámica', done: true },
+          { time: '09:05', event: 'Rechazado en punto de control', done: true, current: true }
+        ]
+      },
+      {
+        id: 'LTK-4590-ES',
+        route: 'Sevilla - Majarabique',
+        origin: 'Nodo Ferroviario Sur',
+        destination: 'Centro Distribución Majarabique',
+        weight: '1.1 kg',
+        time: '09:20',
+        priority: 'Prioridad Crítica',
+        status: 'En tránsito',
+        pendingMetric: true,
+        carrier: 'Courier Urgente #S-11',
+        dimensions: '25 × 18 × 10 cm',
+        content: 'Instrumental médico calibrado',
+        notes: 'Manipulación frágil. Prioridad máxima de liberación en cinta.',
+        timeline: [
+          { time: '08:05', event: 'Salida directa desde Sevilla Centro', done: true },
+          { time: '09:20', event: 'En cola prioritaria de escáner', done: true, current: true },
+          { time: 'Est. 10:45', event: 'Entrega hospitalaria programada', done: false }
+        ]
+      },
+      {
+        id: 'LTK-5172-ES',
+        route: 'Zaragoza - PLAZA',
+        origin: 'Aeropuerto Zaragoza Carga',
+        destination: 'Plataforma Logística PLAZA Nave 12',
+        weight: '8.4 kg',
+        time: '09:47',
+        priority: 'Prioridad Estándar',
+        status: 'En tránsito',
+        pendingMetric: true,
+        carrier: 'Lanzadera Ebro #Z-07',
+        dimensions: '50 × 40 × 30 cm',
+        content: 'Repuestos automotrices OEM',
+        notes: 'Pendiente de lectura de código de barras secundario.',
+        timeline: [
+          { time: '08:30', event: 'Ingreso en recinto PLAZA', done: true },
+          { time: '09:47', event: 'Asignado a bahía de inspección 3', done: true, current: true },
+          { time: 'Est. 12:15', event: 'Consolidación ruta norte', done: false }
+        ]
+      },
+      {
+        id: 'LTK-6603-ES',
+        route: 'Bilbao - Arasur',
+        origin: 'Puerto de Bilbao Santurtzi',
+        destination: 'Parque Logístico Arasur',
+        weight: '15.0 kg',
+        time: '10:02',
+        priority: 'Prioridad Baja',
+        status: 'En tránsito',
+        pendingMetric: true,
+        carrier: 'Ruta Cantábrico #BI-09',
+        dimensions: '65 × 45 × 40 cm',
+        content: 'Herramientas neumáticas y accesorios',
+        notes: 'Embalaje reforzado con fleje metálico.',
+        timeline: [
+          { time: '08:55', event: 'Tránsito corredor AP-68', done: true },
+          { time: '10:02', event: 'Recepcionado en Arasur Gate 2', done: true, current: true },
+          { time: 'Est. 13:30', event: 'Almacenaje temporal', done: false }
+        ]
+      },
+      {
+        id: 'LTK-7781-ES',
+        route: 'Málaga - Guadalhorce',
+        origin: 'Polígono Industrial Guadalhorce',
+        destination: 'Hub Costa del Sol',
+        weight: '4.6 kg',
+        time: '10:30',
+        priority: 'Prioridad Estándar',
+        status: 'En tránsito',
+        pendingMetric: false,
+        carrier: 'Furgón Urbano #MA-14',
+        dimensions: '40 × 30 × 25 cm',
+        content: 'Equipamiento de telecomunicaciones',
+        notes: 'Verificación rutinaria antes de embarque regional.',
+        timeline: [
+          { time: '09:40', event: 'Recogida en almacén proveedor', done: true },
+          { time: '10:30', event: 'En cinta de pre-inspección', done: true, current: true },
+          { time: 'Est. 13:00', event: 'Distribución provincial', done: false }
+        ]
+      }
+    ];
+
+    // Estado de la aplicación
+    let packages = JSON.parse(JSON.stringify(initialPackages));
+    let searchQuery = '';
+    let selectedPriority = 'Todas';
+    let selectedStatus = 'Todos';
+    let activeDrawerId = null;
+
+    // Referencias DOM
+    const packagesListEl = document.getElementById('packagesList');
+    const emptyStateEl = document.getElementById('emptyState');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+    
+    // Dropdown de prioridad
+    const priorityDropdownBtn = document.getElementById('priorityDropdownBtn');
+    const priorityDropdownMenu = document.getElementById('priorityDropdownMenu');
+    const priorityChevron = document.getElementById('priorityChevron');
+    const selectedPriorityLabel = document.getElementById('selectedPriorityLabel');
+
+    // Drawer
+    const detailDrawer = document.getElementById('detailDrawer');
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const drawerPanel = document.getElementById('drawerPanel');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+
+    // Animación numérica suave para contadores
+    function animateCounter(element, targetValue) {
+      if (!element) return;
+      const currentValue = parseInt(element.textContent, 10) || 0;
+      if (currentValue === targetValue) {
+        element.textContent = targetValue;
+        return;
+      }
+      const duration = 300;
+      const startTime = performance.now();
+
+      function update(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const value = Math.round(currentValue + (targetValue - currentValue) * eased);
+        element.textContent = value;
+        if (progress < 1) {
+          requestAnimationFrame(update);
+        } else {
+          element.textContent = targetValue;
+        }
+      }
+      requestAnimationFrame(update);
+    }
+
+    // Obtener estilos visuales según estado y prioridad
+    function getStatusConfig(status) {
+      switch (status) {
+        case 'Inspeccionado':
+          return {
+            barClass: 'bg-emerald-400 status-glow-inspected',
+            badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+            dotClass: 'bg-emerald-400',
+            pulse: false
+          };
+        case 'Rechazado':
+          return {
+            barClass: 'bg-rose-500 status-glow-rejected',
+            badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+            dotClass: 'bg-rose-400',
+            pulse: false
+          };
+        case 'En tránsito':
+        default:
+          return {
+            barClass: 'bg-amber-400 status-glow-transit',
+            badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+            dotClass: 'bg-amber-400',
+            pulse: true
+          };
+      }
+    }
+
+    function getPriorityConfig(priority) {
+      switch (priority) {
+        case 'Prioridad Crítica':
+          return {
+            badgeClass: 'bg-rose-500/10 text-rose-300 border-rose-500/25',
+            dotClass: 'bg-rose-400',
+            pulse: true
+          };
+        case 'Prioridad Estándar':
+          return {
+            badgeClass: 'bg-sky-500/10 text-sky-300 border-sky-500/25',
+            dotClass: 'bg-sky-400',
+            pulse: false
+          };
+        case 'Prioridad Baja':
+        default:
+          return {
+            badgeClass: 'bg-slate-500/15 text-slate-300 border-slate-500/25',
+            dotClass: 'bg-slate-400',
+            pulse: false
+          };
+      }
+    }
+
+    // Copiar código al portapapeles (con fallback seguro execCommand)
+    function copyTrackingCode(event, code, btnEl) {
+      event.stopPropagation();
+      const tempInput = document.createElement('textarea');
+      tempInput.value = code;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        console.warn('No se pudo copiar:', err);
+      }
+      document.body.removeChild(tempInput);
+
+      // Feedback visual inmediato en el botón
+      const originalHTML = btnEl.innerHTML;
+      btnEl.innerHTML = `
+        <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span class="text-[11px] font-sans font-medium text-emerald-400">Copiado</span>
+      `;
+      btnEl.classList.add('bg-emerald-500/15', 'border-emerald-500/30');
+      setTimeout(() => {
+        btnEl.innerHTML = originalHTML;
+        btnEl.classList.remove('bg-emerald-500/15', 'border-emerald-500/30');
+      }, 1500);
+    }
+
+    // Cambiar el estado de un paquete (Inspeccionado / Rechazado / En tránsito)
+    function togglePackageStatus(event, id, targetStatus) {
+      if (event) event.stopPropagation();
+      const pkgIndex = packages.findIndex(p => p.id === id);
+      if (pkgIndex === -1) return;
+
+      const pkg = packages[pkgIndex];
+      const previousStatus = pkg.status;
+      
+      // Si se pulsa el mismo estado ya activo, vuelve a 'En tránsito'; si no, asigna el nuevo estado
+      const newStatus = (pkg.status === targetStatus) ? 'En tránsito' : targetStatus;
+      pkg.status = newStatus;
+
+      renderAll();
+      if (activeDrawerId === id) {
+        renderDrawerContent(pkg);
+      }
+
+      // Mostrar Toast moderno con botón Deshacer
+      showToast(pkg.id, newStatus, previousStatus);
+    }
+
+    // Sistema de notificaciones Toast con opción Deshacer
+    function showToast(code, newStatus, previousStatus) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-850/95 backdrop-blur-xl border border-white/15 shadow-2xl text-sm text-white transform translate-y-4 opacity-0 transition-all duration-300';
+
+      let iconHTML = '';
+      let statusColor = 'text-amber-400';
+      if (newStatus === 'Inspeccionado') {
+        statusColor = 'text-emerald-400';
+        iconHTML = `<span class="flex-shrink-0 w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg></span>`;
+      } else if (newStatus === 'Rechazado') {
+        statusColor = 'text-rose-400';
+        iconHTML = `<span class="flex-shrink-0 w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>`;
+      } else {
+        iconHTML = `<span class="flex-shrink-0 w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>`;
+      }
+
+      toast.innerHTML = `
+        <div class="flex items-center gap-3 min-w-0">
+          ${iconHTML}
+          <div class="truncate">
+            <p class="text-xs text-slate-400 font-mono">${code}</p>
+            <p class="text-xs sm:text-sm font-medium">Marcado como <span class="font-semibold ${statusColor}">${newStatus}</span></p>
+          </div>
+        </div>
+        <button type="button" class="undo-btn flex-shrink-0 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors">
+          Deshacer
+        </button>
+      `;
+
+      container.appendChild(toast);
+
+      // Animación de entrada
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      });
+
+      const dismiss = () => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      };
+
+      const timer = setTimeout(dismiss, 4500);
+
+      toast.querySelector('.undo-btn').addEventListener('click', () => {
+        clearTimeout(timer);
+        const target = packages.find(p => p.id === code);
+        if (target) {
+          target.status = previousStatus;
+          renderAll();
+          if (activeDrawerId === code) renderDrawerContent(target);
+        }
+        dismiss();
+      });
+    }
+
+    // Actualizar contadores y KPIs dinámicos
+    function updateKPIs(filteredList) {
+      // Cálculo exacto: inicialmente 4 pendientes de inspección; se actualiza dinámicamente si cambian los estados
+      const initialTransitCount = initialPackages.filter(p => p.status === 'En tránsito').length; // 5
+      const currentTransitCount = packages.filter(p => p.status === 'En tránsito').length;
+      const pendingDelta = currentTransitCount - initialTransitCount;
+      const pendingInspectionCount = Math.max(0, 4 + pendingDelta);
+
+      const inspectedCount = packages.filter(p => p.status === 'Inspeccionado').length;
+      const rejectedCount = packages.filter(p => p.status === 'Rechazado').length;
+
+      animateCounter(document.getElementById('kpiPending'), pendingInspectionCount);
+      animateCounter(document.getElementById('kpiShowing'), filteredList.length);
+      document.getElementById('kpiTotal').textContent = packages.length;
+      animateCounter(document.getElementById('kpiInspected'), inspectedCount);
+      animateCounter(document.getElementById('kpiRejected'), rejectedCount);
+
+      // Sub-barra inline
+      document.getElementById('inlinePendingBadge').textContent = pendingInspectionCount;
+      document.getElementById('inlineShowingText').textContent = 
+        filteredList.length === 1 ? 'Mostrando 1 paquete' : `Mostrando ${filteredList.length} paquetes`;
+
+      // Contadores en píldoras de filtro
+      document.getElementById('pillCountAll').textContent = packages.length;
+      document.getElementById('pillCountTransit').textContent = currentTransitCount;
+      document.getElementById('pillCountInspected').textContent = inspectedCount;
+      document.getElementById('pillCountRejected').textContent = rejectedCount;
+    }
+
+    // Renderizar lista de tarjetas con animación escalonada
+    function renderAll() {
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = packages.filter(pkg => {
+        const matchesQuery = !q || 
+          pkg.id.toLowerCase().includes(q) ||
+          pkg.route.toLowerCase().includes(q) ||
+          pkg.weight.toLowerCase().includes(q) ||
+          pkg.priority.toLowerCase().includes(q);
+        
+        const matchesPriority = selectedPriority === 'Todas' || pkg.priority === selectedPriority;
+        const matchesStatus = selectedStatus === 'Todos' || pkg.status === selectedStatus;
+
+        return matchesQuery && matchesPriority && matchesStatus;
+      });
+
+      updateKPIs(filtered);
+
+      if (filtered.length === 0) {
+        packagesListEl.innerHTML = '';
+        emptyStateEl.classList.remove('hidden');
+        emptyStateEl.classList.add('flex');
+        return;
+      }
+
+      emptyStateEl.classList.add('hidden');
+      emptyStateEl.classList.remove('flex');
+
+      packagesListEl.innerHTML = filtered.map((pkg, index) => {
+        const statusCfg = getStatusConfig(pkg.status);
+        const priorityCfg = getPriorityConfig(pkg.priority);
+
+        const isInspected = pkg.status === 'Inspeccionado';
+        const isRejected = pkg.status === 'Rechazado';
+
+        // Estilos visuales de botones de acción (claramente activo vs atenuado, idéntico en lógica a la captura pero moderno)
+        const approveBtnClass = isInspected
+          ? 'bg-emerald-500 text-surface-950 border-emerald-400 shadow-lg shadow-emerald-500/30 ring-2 ring-emerald-400/40'
+          : isRejected
+            ? 'bg-emerald-500/10 text-emerald-400/50 border-emerald-500/20 hover:bg-emerald-500/20 hover:text-emerald-300'
+            : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500 hover:text-surface-950 hover:shadow-lg hover:shadow-emerald-500/25';
+
+        const rejectBtnClass = isRejected
+          ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30 ring-2 ring-rose-400/40'
+          : isInspected
+            ? 'bg-rose-500/10 text-rose-400/50 border-rose-500/20 hover:bg-rose-500/20 hover:text-rose-300'
+            : 'bg-rose-500/15 text-rose-400 border-rose-500/30 hover:bg-rose-500 hover:text-white hover:shadow-lg hover:shadow-rose-500/25';
+
+        const delay = Math.min(index * 55, 350);
+
+        return `
+          <article 
+            onclick="openDrawer('${pkg.id}')"
+            style="animation-delay: ${delay}ms;"
+            class="shipment-card opacity-0 animate-fade-in-up group relative flex flex-col justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-surface-850/95 border border-white/[0.08] cursor-pointer overflow-hidden"
+          >
+            <!-- Indicador lateral luminoso -->
+            <div class="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full transition-all duration-300 ${statusCfg.barClass}"></div>
+
+            <!-- Bloque Superior: Código, Ruta y Metadatos -->
+            <div class="pl-2.5 flex-1 min-w-0 space-y-2.5">
+              
+              <!-- Fila 1: Código + Botón Copiar -->
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-base sm:text-lg font-bold tracking-tight text-white group-hover:text-indigo-300 transition-colors truncate">
+                  ${pkg.id}
+                </span>
+                <button 
+                  type="button"
+                  onclick="copyTrackingCode(event, '${pkg.id}', this)"
+                  title="Copiar código de seguimiento"
+                  class="flex-shrink-0 inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-slate-400 hover:text-white transition-all"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span class="text-[11px] font-sans">Copiar</span>
+                </button>
+              </div>
+
+              <!-- Fila 2: Ruta, Peso y Hora con iconos vectoriales -->
+              <div class="space-y-1.5 text-xs sm:text-sm text-slate-400">
+                <div class="inline-flex items-center gap-1.5 text-slate-200 font-medium max-w-full">
+                  <svg class="w-4 h-4 text-indigo-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                  <span class="truncate">${pkg.route}</span>
+                </div>
+
+                <div class="flex items-center gap-3 text-xs">
+                  <span class="inline-flex items-center gap-1.5 font-mono text-slate-300">
+                    <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 3v18"></path>
+                      <path d="M5 8l14-2"></path>
+                      <path d="M5 8l-2 7h4l-2-7z"></path>
+                      <path d="M19 6l-2 7h4l-2-7z"></path>
+                    </svg>
+                    ${pkg.weight}
+                  </span>
+
+                  <span class="text-slate-600">•</span>
+
+                  <span class="inline-flex items-center gap-1.5 font-mono text-slate-400">
+                    <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    ${pkg.time}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bloque Inferior: Badges (Prioridad + Estado) y Botones de Acción -->
+            <div class="pl-2.5 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                <!-- Badge Prioridad -->
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border ${priorityCfg.badgeClass}">
+                  <span class="relative flex h-1.5 w-1.5">
+                    ${priorityCfg.pulse ? `<span class="animate-ping absolute inline-flex h-full w-full rounded-full ${priorityCfg.dotClass} opacity-75"></span>` : ''}
+                    <span class="relative inline-flex rounded-full h-1.5 w-1.5 ${priorityCfg.dotClass}"></span>
+                  </span>
+                  ${pkg.priority}
+                </span>
+
+                <!-- Badge Estado -->
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border ${statusCfg.badgeClass}">
+                  <span class="relative flex h-1.5 w-1.5">
+                    ${statusCfg.pulse ? `<span class="animate-ping absolute inline-flex h-full w-full rounded-full ${statusCfg.dotClass} opacity-75"></span>` : ''}
+                    <span class="relative inline-flex rounded-full h-1.5 w-1.5 ${statusCfg.dotClass}"></span>
+                  </span>
+                  ${pkg.status}
+                </span>
+              </div>
+
+              <!-- Botones de Acción (Inspeccionar / Rechazar) -->
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button 
+                  type="button"
+                  onclick="togglePackageStatus(event, '${pkg.id}', 'Inspeccionado')"
+                  title="${isInspected ? 'Aprobado (clic para revertir a En tránsito)' : 'Aprobar inspección'}"
+                  aria-label="Aprobar inspección de ${pkg.id}"
+                  class="action-btn w-9 h-9 rounded-xl border flex items-center justify-center ${approveBtnClass}"
+                >
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="9 12 11 14 15 10"></polyline>
+                  </svg>
+                </button>
+
+                <button 
+                  type="button"
+                  onclick="togglePackageStatus(event, '${pkg.id}', 'Rechazado')"
+                  title="${isRejected ? 'Rechazado (clic para revertir a En tránsito)' : 'Rechazar paquete'}"
+                  aria-label="Rechazar paquete ${pkg.id}"
+                  class="action-btn w-9 h-9 rounded-xl border flex items-center justify-center ${rejectBtnClass}"
+                >
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Funciones del Panel Lateral (Drawer)
+    function openDrawer(id) {
+      const pkg = packages.find(p => p.id === id);
+      if (!pkg) return;
+      activeDrawerId = id;
+      renderDrawerContent(pkg);
+
+      detailDrawer.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        drawerBackdrop.classList.remove('opacity-0');
+        drawerPanel.classList.remove('translate-x-full');
+      });
+    }
+
+    function closeDrawer() {
+      activeDrawerId = null;
+      drawerBackdrop.classList.add('opacity-0');
+      drawerPanel.classList.add('translate-x-full');
+      setTimeout(() => {
+        detailDrawer.classList.add('hidden');
+      }, 320);
+    }
+
+    function renderDrawerContent(pkg) {
+      const statusCfg = getStatusConfig(pkg.status);
+      const priorityCfg = getPriorityConfig(pkg.priority);
+
+      document.getElementById('drawerTitle').textContent = pkg.id;
+
+      document.getElementById('drawerContent').innerHTML = `
+        <!-- Estado y Prioridad actuales -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${statusCfg.badgeClass}">
+            <span class="w-1.5 h-1.5 rounded-full ${statusCfg.dotClass}"></span>
+            ${pkg.status}
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${priorityCfg.badgeClass}">
+            <span class="w-1.5 h-1.5 rounded-full ${priorityCfg.dotClass}"></span>
+            ${pkg.priority}
+          </span>
+        </div>
+
+        <!-- Tarjeta de Ruta -->
+        <div class="p-4 rounded-2xl bg-surface-850 border border-white/[0.08] space-y-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Corredor Logístico</div>
+          <div class="flex items-start gap-3">
+            <div class="mt-1 flex flex-col items-center">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 ring-4 ring-indigo-500/20"></span>
+              <span class="w-0.5 h-7 bg-white/10 my-1"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-4 ring-emerald-500/20"></span>
+            </div>
+            <div class="space-y-3 text-sm">
+              <div>
+                <p class="text-xs text-slate-400">Origen</p>
+                <p class="font-medium text-white">${pkg.origin}</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-400">Destino / Hub</p>
+                <p class="font-medium text-white">${pkg.destination}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Especificaciones Técnicas -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-surface-850/70 border border-white/[0.06]">
+            <p class="text-xs text-slate-400">Peso Verificado</p>
+            <p class="text-sm font-mono font-semibold text-white mt-1">${pkg.weight}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-surface-850/70 border border-white/[0.06]">
+            <p class="text-xs text-slate-400">Hora Registro</p>
+            <p class="text-sm font-mono font-semibold text-white mt-1">${pkg.time} CET</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-surface-850/70 border border-white/[0.06]">
+            <p class="text-xs text-slate-400">Dimensiones</p>
+            <p class="text-sm font-mono text-slate-200 mt-1">${pkg.dimensions}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-surface-850/70 border border-white/[0.06]">
+            <p class="text-xs text-slate-400">Unidad Asignada</p>
+            <p class="text-sm font-medium text-slate-200 mt-1">${pkg.carrier}</p>
+          </div>
+        </div>
+
+        <!-- Contenido y Notas de Inspección -->
+        <div class="p-4 rounded-2xl bg-surface-850/70 border border-white/[0.06] space-y-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Contenido Declarado</p>
+          <p class="text-sm text-white font-medium">${pkg.content}</p>
+          <div class="pt-2 border-t border-white/[0.06]">
+            <p class="text-xs text-slate-400">Observaciones del Inspector</p>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">${pkg.notes}</p>
+          </div>
+        </div>
+
+        <!-- Historial de Escaneo -->
+        <div class="space-y-3">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Trazabilidad y Escaneos</p>
+          <div class="space-y-3 pl-2">
+            ${pkg.timeline.map(item => `
+              <div class="relative pl-5 border-l ${item.done ? 'border-indigo-500/50' : 'border-white/10'}">
+                <span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full ${item.current ? 'bg-indigo-400 ring-4 ring-indigo-500/25' : item.done ? 'bg-slate-400' : 'bg-surface-750 border border-white/20'}"></span>
+                <p class="text-xs font-mono ${item.current ? 'text-indigo-300 font-semibold' : 'text-slate-400'}">${item.time}</p>
+                <p class="text-sm ${item.done ? 'text-slate-200' : 'text-slate-500'}">${item.event}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      // Botones del pie del Drawer
+      const isInspected = pkg.status === 'Inspeccionado';
+      const isRejected = pkg.status === 'Rechazado';
+
+      document.getElementById('drawerFooter').innerHTML = `
+        <button 
+          type="button" 
+          onclick="togglePackageStatus(null, '${pkg.id}', 'Inspeccionado')"
+          class="flex-1 py-2.5 px-4 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all ${
+            isInspected 
+              ? 'bg-emerald-500 text-surface-950 shadow-lg shadow-emerald-500/25' 
+              : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500 hover:text-surface-950'
+          }"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          ${isInspected ? 'Inspeccionado' : 'Aprobar'}
+        </button>
+        <button 
+          type="button" 
+          onclick="togglePackageStatus(null, '${pkg.id}', 'Rechazado')"
+          class="flex-1 py-2.5 px-4 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all ${
+            isRejected 
+              ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/25' 
+              : 'bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500 hover:text-white'
+          }"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          ${isRejected ? 'Rechazado' : 'Rechazar'}
+        </button>
+      `;
+    }
+
+    // Eventos de Búsqueda
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+      renderAll();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      searchInput.focus();
+      renderAll();
+    });
+
+    // Atajo de teclado '/' o 'Ctrl+K' para enfocar el buscador y 'Escape' para cerrar drawer/dropdown
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === 'Escape') {
+        priorityDropdownMenu.classList.add('hidden');
+        priorityChevron.classList.remove('rotate-180');
+        if (activeDrawerId) closeDrawer();
+      }
+    });
+
+    // Eventos del Dropdown de Prioridad
+    priorityDropdownBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isHidden = priorityDropdownMenu.classList.contains('hidden');
+      priorityDropdownMenu.classList.toggle('hidden', !isHidden);
+      priorityChevron.classList.toggle('rotate-180', isHidden);
+    });
+
+    document.querySelectorAll('.priority-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedPriority = btn.dataset.priority;
+        selectedPriorityLabel.textContent = selectedPriority;
+
+        document.querySelectorAll('.priority-option').forEach(opt => {
+          const isSelected = opt.dataset.priority === selectedPriority;
+          opt.classList.toggle('bg-white/[0.06]', isSelected);
+          opt.classList.toggle('text-white', isSelected);
+          opt.classList.toggle('text-slate-300', !isSelected);
+          opt.querySelector('.check-icon').classList.toggle('hidden', !isSelected);
+        });
+
+        priorityDropdownMenu.classList.add('hidden');
+        priorityChevron.classList.remove('rotate-180');
+        renderAll();
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('priorityDropdownContainer').contains(e.target)) {
+        priorityDropdownMenu.classList.add('hidden');
+        priorityChevron.classList.remove('rotate-180');
+      }
+    });
+
+    // Eventos de Píldoras de Estado
+    document.querySelectorAll('.status-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        selectedStatus = pill.dataset.status;
+
+        document.querySelectorAll('.status-pill').forEach(p => {
+          const active = p.dataset.status === selectedStatus;
+          if (active) {
+            p.className = 'status-pill active px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 whitespace-nowrap flex items-center gap-1.5';
+          } else {
+            p.className = 'status-pill px-3.5 py-2 rounded-xl text-xs font-medium transition-all bg-surface-900/80 text-slate-400 hover:text-slate-200 border border-white/[0.06] hover:border-white/15 whitespace-nowrap flex items-center gap-1.5';
+          }
+        });
+
+        renderAll();
+      });
+    });
+
+    // Restablecer filtros desde el estado vacío
+    resetFiltersBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      selectedPriority = 'Todas';
+      selectedPriorityLabel.textContent = 'Todas';
+      selectedStatus = 'Todos';
+
+      document.querySelectorAll('.priority-option').forEach(opt => {
+        const isSelected = opt.dataset.priority === 'Todas';
+        opt.classList.toggle('bg-white/[0.06]', isSelected);
+        opt.classList.toggle('text-white', isSelected);
+        opt.classList.toggle('text-slate-300', !isSelected);
+        opt.querySelector('.check-icon').classList.toggle('hidden', !isSelected);
+      });
+
+      document.querySelectorAll('.status-pill').forEach(p => {
+        const active = p.dataset.status === 'Todos';
+        p.className = active
+          ? 'status-pill active px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 whitespace-nowrap'
+          : 'status-pill px-3.5 py-2 rounded-xl text-xs font-medium transition-all bg-surface-900/80 text-slate-400 hover:text-slate-200 border border-white/[0.06] hover:border-white/15 whitespace-nowrap flex items-center gap-1.5';
+      });
+
+      renderAll();
+    });
+
+    // Cerrar drawer
+    closeDrawerBtn.addEventListener('click', closeDrawer);
+    drawerBackdrop.addEventListener('click', closeDrawer);
+
+    // Inicializar renderizado
+    renderAll();
+  </script>
+</body>
+</html>
